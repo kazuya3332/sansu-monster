@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>さんすうモンスター</title>
+<meta name="claude:search" content="小学校低学年向けの計算ゲーム。たし算・ひき算の問題に大きな数字ボタンで答えると、たまごから生まれたモンスターが育ってレベルアップ・進化する。10問中8問正解でステージクリア、次のステージが開く。育成ゲーム風の算数ドリル、九九モンスターの試作版。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a children's game, bright, kind, never scolding
+   IDEA a toy pocket-pet with a big chunky calculator keypad
+   PICTURE grassy hill under a big sky with the monster standing on it: egg, then baby, then adult
+   COLOUR sky blue ground, grass green, flame orange accent, sunny yellow keys
+   TYPE M PLUS Rounded 1c 800 for numbers and titles, 500 for text
+   LAYOUT laptop and 720px pane: scene left, question and keypad right; phone: title, scene band, question, keypad */
+:root{color-scheme:light dark;--sky:light-dark(#8fd6ff,#15224a);--sky2:light-dark(#dff5ff,#2c4278);--hill:light-dark(#9fdc86,#2c5a3c);--grass:light-dark(#5cc04c,#2f6e3a);--grass2:light-dark(#3f9e36,#1f4f29);--sun:light-dark(#ffe066,#f3efc4);--cloud:light-dark(#ffffff,#3a4f86);--ink:light-dark(#1b2838,#f1f4ff);--muted:light-dark(#46566a,#b9c3de);--card:light-dark(#ffffff,#1e2a47);--soft:light-dark(#eaf5fc,#2b3a5e);--key:#ffd84d;--keyink:#3b2a00;--fire:#ff7a1a;--ok:#1f9d55;--ng:#e5484d}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:500 16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.app{min-height:100%;max-width:1100px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 16px;display:grid;gap:12px;grid-template-rows:auto minmax(190px,1fr) auto}
+.top{display:grid;gap:8px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.reset{border:0;background:none;color:var(--muted);font-size:14px;padding:10px 4px;min-height:44px;text-decoration:underline}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:3px solid transparent;background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);border-radius:999px;padding:6px 12px 6px 6px;font-size:15px;font-weight:800;min-height:44px}
+.chip b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--fire);color:#fff;font-size:14px}
+.chip.on{background:var(--card);border-color:var(--fire)}
+.chip.lock{opacity:.6}
+.chip.lock b{background:var(--muted)}
+.chip svg{width:14px;height:14px}
+.scene{position:relative;border-radius:28px;overflow:hidden;background:var(--sky2);min-height:190px}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:18px;padding:8px 12px}
+.hud .nm{font-weight:800;font-size:17px;white-space:nowrap}
+.hud .tag{font-size:13px;background:var(--fire);color:#fff;border-radius:8px;padding:1px 7px;white-space:nowrap}
+.hud .lv{margin-left:auto;font-weight:800;font-size:17px;white-space:nowrap}
+.xp{position:absolute;left:12px;right:12px;bottom:0;transform:translateY(50%);height:8px;border-radius:8px;background:var(--soft);overflow:hidden}
+.xp i{display:block;height:100%;width:0;background:var(--fire);border-radius:8px;transition:width .4s}
+.mon{transform-box:fill-box;transform-origin:50% 100%}
+.jump .mon{animation:jump .6s ease-out}
+@keyframes jump{0%{transform:translateY(0) scale(1)}25%{transform:translateY(0) scale(1.08,.9)}55%{transform:translateY(-26px) scale(.95,1.06)}80%{transform:translateY(0) scale(1.05,.95)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.jump .mon{animation:none}.xp i{transition:none}}
+.play{display:grid;gap:12px;align-content:start}
+.qcard{background:var(--card);border-radius:24px;padding:14px 16px;text-align:center;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+.qcard.ok{border-color:var(--ok)}
+.qcard.ng{border-color:var(--ng)}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}
+.prob{font-size:clamp(44px,12vw,68px);font-weight:800;line-height:1.15;display:flex;justify-content:center;align-items:center;gap:.22em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ans{min-width:1.9em;padding:0 .18em;border-radius:16px;background:var(--soft);color:var(--fire)}
+.ans.empty{color:color-mix(in srgb,var(--muted) 55%,transparent)}
+.msg{min-height:1.6em;font-weight:800;font-size:18px}
+.qcard.ok .msg{color:var(--ok)}
+.qcard.ng .msg{color:var(--ng)}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--soft)}
+.dots i.o{background:var(--ok)}
+.dots i.x{background:var(--ng)}
+.dots i.now{box-shadow:0 0 0 3px var(--fire)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{height:clamp(50px,7.5vh,68px);border:0;border-radius:18px;background:var(--key);color:var(--keyink);font-size:30px;font-weight:800;box-shadow:0 5px 0 #c99a00}
+.pad button:active{transform:translateY(4px);box-shadow:0 1px 0 #c99a00}
+.pad .sub{background:var(--card);color:var(--ink);font-size:18px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.pad .go{background:var(--fire);color:#fff;font-size:20px;box-shadow:0 5px 0 #c4520a}
+.pad button:disabled{opacity:.55}
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.modal[hidden]{display:none}
+.mbox{background:var(--card);color:var(--ink);border-radius:28px;padding:20px 22px 22px;width:min(380px,100%);text-align:center}
+.mbox svg{width:180px;height:150px;display:block;margin:0 auto}
+.mbox h2{margin:6px 0 4px;font-size:26px;line-height:1.2;font-weight:800;text-wrap:balance}
+.mbox p{margin:0 0 16px;color:var(--muted)}
+.mbtns{display:grid;gap:8px}
+.mbtns button{min-height:52px;border:0;border-radius:16px;font-size:18px;font-weight:800;background:var(--soft);color:var(--ink)}
+.mbtns button.pri{background:var(--fire);color:#fff;box-shadow:0 4px 0 #c4520a}
+.note{font-size:13px;color:var(--muted);text-align:center;margin:0}
+@media(min-width:680px){.app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:20px}.top,.note{grid-column:1/-1}.scene{min-height:420px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="bar"><h1>さんすうモンスター</h1><button class="reset" id="reset" type="button">はじめから</button></div>
+    <nav class="chips" id="chips" aria-label="ステージ"></nav>
+  </header>
+
+  <section class="scene" id="scene" aria-label="モンスター">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+        <g id="cl"><ellipse cx="0" cy="0" rx="26" ry="14"/><ellipse cx="22" cy="-8" rx="20" ry="16"/><ellipse cx="44" cy="2" rx="22" ry="12"/></g>
+        <path id="tuft" d="M0 0 l4 -12 l3 10 l4 -14 l3 14 l4 -9 l2 11z"/>
+      </defs>
+      <rect width="400" height="300" fill="url(#skyg)"/>
+      <circle cx="62" cy="66" r="40" style="fill:var(--sun)" opacity=".35"/>
+      <circle cx="62" cy="66" r="27" style="fill:var(--sun)"/>
+      <use href="#cl" x="250" y="60" style="fill:var(--cloud)" opacity=".9"/>
+      <use href="#cl" x="130" y="110" style="fill:var(--cloud)" opacity=".7" transform="scale(.7) translate(60 50)"/>
+      <path d="M-20 225 C60 170 140 190 210 205 C280 185 350 160 430 200 L430 300 L-20 300Z" style="fill:var(--hill)"/>
+      <path d="M-20 255 C80 232 160 238 200 240 C260 236 330 228 430 248 L430 300 L-20 300Z" style="fill:var(--grass)"/>
+      <path d="M-20 275 C100 262 300 262 430 276 L430 300 L-20 300Z" style="fill:var(--grass2)" opacity=".6"/>
+      <g style="fill:var(--grass2)"><use href="#tuft" x="40" y="262"/><use href="#tuft" x="95" y="272"/><use href="#tuft" x="300" y="266"/><use href="#tuft" x="352" y="258"/><use href="#tuft" x="140" y="252"/></g>
+      <g id="monG"></g>
+    </svg>
+    <div class="hud"><span class="nm" id="nm"></span><span class="tag">ほのお</span><span class="lv" id="lv"></span><div class="xp"><i id="xpb"></i></div></div>
+  </section>
+
+  <section class="play">
+    <div class="qcard" id="qcard" aria-live="polite">
+      <div class="meta"><span id="stg"></span><span id="cnt"></span></div>
+      <div class="prob"><span id="qa"></span><span id="qo"></span><span id="qb"></span><span>＝</span><span class="ans empty" id="ans">?</span></div>
+      <div class="msg" id="msg"></div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div class="pad" id="pad">
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+      <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
+    </div>
+  </section>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）とモンスター1体。きろくは この端末の ブラウザに のこります。</p>
+</div>
+
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[r(0,a.length-1)];
+const KEY='sansu-monster-v1', PER=10, PASS=8, XP=10;
+const STAGES=[
+  {n:1,name:'たす',full:'たしざん',gen:()=>{const a=r(1,8);return[a,'+',r(1,9-a)]}},
+  {n:2,name:'くりあがり',full:'くりあがりの たしざん',gen:()=>{const a=r(2,9);return[a,'+',r(Math.max(2,10-a),9)]}},
+  {n:3,name:'ひく',full:'ひきざん',gen:()=>{const a=r(2,9);return[a,'-',r(1,a)]}},
+  {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:()=>{const u=r(0,8);return[10+u,'-',r(u+1,9)]}}
+];
+const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg'},{min:5,name:'ヒノコ',kind:'baby'},{min:10,name:'ホムラドン',kind:'adult'}];
+const LOCK='<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="2" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+let S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
+
+const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0});
+const need=lv=>20+lv*5;
+const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
+const qkey=q=>q.join('');
+const answer=q=>q[1]==='+'?q[0]+q[2]:q[0]-q[2];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v.lv==='number')return Object.assign(fresh(),v)}catch(e){}return null}
+
+function makeRound(n){
+  const st=STAGES[n-1],seen=new Set(),qs=[];
+  (S.miss[n]||[]).slice(-3).forEach(q=>{if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}});
+  let g=0;
+  while(qs.length<PER&&g<500){g++;const q=st.gen();if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}}
+  for(let i=qs.length-1;i>0;i--){const j=r(0,i);[qs[i],qs[j]]=[qs[j],qs[i]]}
+  return{stage:n,qs,i:0,res:[]};
+}
+
+function eyes(xs,y,s,m){
+  return xs.map(x=>m==='happy'
+    ?`<path d="M${x-s} ${y+2}Q${x} ${y-s*1.4} ${x+s} ${y+2}" fill="none" stroke="#2a1a10" stroke-width="${s*.5}" stroke-linecap="round"/>`
+    :`<ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s*1.2}" fill="#2a1a10"/><circle cx="${x+s*.35}" cy="${y-s*.45}" r="${s*.4}" fill="#fff"/>`).join('');
+}
+function mouth(x,y,s,m){
+  if(m==='happy')return`<path d="M${x-s} ${y}Q${x} ${y+s*1.7} ${x+s} ${y}Z" fill="#8a2a1a"/>`;
+  if(m==='sad')return`<ellipse cx="${x}" cy="${y+3}" rx="${s*.35}" ry="${s*.45}" fill="#8a2a1a"/>`;
+  return`<path d="M${x-s*.6} ${y}Q${x} ${y+s*.8} ${x+s*.6} ${y}" fill="none" stroke="#8a2a1a" stroke-width="3" stroke-linecap="round"/>`;
+}
+const flame=(x,y,w,h)=>`<path d="M${x} ${y-h}C${x+w*.6} ${y-h*.55} ${x+w} ${y-h*.3} ${x+w*.55} ${y}L${x-w*.55} ${y}C${x-w} ${y-h*.35} ${x-w*.3} ${y-h*.6} ${x} ${y-h}Z" fill="#ff4f2a"/><path d="M${x} ${y-h*.6}C${x+w*.4} ${y-h*.35} ${x+w*.55} ${y-h*.15} ${x+w*.3} ${y}L${x-w*.3} ${y}C${x-w*.55} ${y-h*.2} ${x-w*.2} ${y-h*.4} ${x} ${y-h*.6}Z" fill="#ffd23f"/>`;
+
+function mon(kind,m,lv){
+  const sh=rx=>`<ellipse cx="200" cy="262" rx="${rx}" ry="9" fill="#000" opacity=".16"/>`;
+  if(kind==='egg'){
+    const crack='fill="none" stroke="#b8865a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+    return sh(48)+`<g class="mon"><path d="M200 135C238 135 254 200 250 222C246 248 226 260 200 260C174 260 154 248 150 222C146 200 162 135 200 135Z" fill="#fff3d6"/>
+<path d="M200 135C238 135 254 200 250 222C246 248 226 260 200 260C222 250 236 230 234 205C232 170 220 140 200 135Z" fill="#e9c995" opacity=".55"/>
+<circle cx="178" cy="215" r="10" fill="#ff9b3d"/><circle cx="224" cy="180" r="8" fill="#ff9b3d"/><circle cx="210" cy="240" r="6" fill="#ff9b3d"/><circle cx="232" cy="214" r="5" fill="#ff9b3d"/>
+<ellipse cx="181" cy="166" rx="8" ry="16" fill="#fff" opacity=".8" transform="rotate(-20 181 166)"/>
+${lv>=3?`<path d="M176 196l8-10 6 9 8-11 7 10" ${crack}/>`:''}${lv>=4?`<path d="M204 230l7-8 6 7 9-9" ${crack}/>`:''}</g>`;
+  }
+  if(kind==='baby'){
+    return sh(54)+`<g class="mon">${flame(200,172,26,58)}
+<ellipse cx="180" cy="254" rx="15" ry="8" fill="#e2601a"/><ellipse cx="220" cy="254" rx="15" ry="8" fill="#e2601a"/>
+<clipPath id="cb"><ellipse cx="200" cy="214" rx="56" ry="46"/></clipPath>
+<ellipse cx="200" cy="214" rx="56" ry="46" fill="#ff8a2a"/>
+<ellipse cx="226" cy="226" rx="50" ry="46" fill="#e2601a" opacity=".35" clip-path="url(#cb)"/>
+<ellipse cx="200" cy="234" rx="30" ry="21" fill="#ffe6b8"/>
+<ellipse cx="174" cy="188" rx="14" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 174 188)"/>
+${eyes([182,218],205,7,m)}<ellipse cx="166" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/><ellipse cx="234" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/>
+${mouth(200,221,8,m)}</g>`;
+  }
+  return sh(74)+`<g class="mon"><path d="M252 226C284 226 298 206 294 184C308 200 314 226 298 242C284 254 262 252 250 246Z" fill="#ff8a2a"/>${flame(296,190,14,34)}
+<path d="M160 156L146 112L184 142Z" fill="#ffe6b8"/><path d="M240 156L254 112L216 142Z" fill="#ffe6b8"/>
+${flame(200,148,30,64)}
+<ellipse cx="172" cy="256" rx="20" ry="10" fill="#d4561a"/><ellipse cx="228" cy="256" rx="20" ry="10" fill="#d4561a"/>
+<clipPath id="ca"><ellipse cx="200" cy="200" rx="68" ry="60"/></clipPath>
+<ellipse cx="200" cy="200" rx="68" ry="60" fill="#ff8a2a"/>
+<ellipse cx="232" cy="214" rx="60" ry="60" fill="#d4561a" opacity=".35" clip-path="url(#ca)"/>
+<ellipse cx="200" cy="224" rx="40" ry="32" fill="#ffe6b8"/>
+<path d="M176 214h48M172 228h56M178 242h44" stroke="#f0c98a" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="136" cy="214" rx="12" ry="20" fill="#ff8a2a" transform="rotate(25 136 214)"/><ellipse cx="264" cy="214" rx="12" ry="20" fill="#e2701f" transform="rotate(-25 264 214)"/>
+<ellipse cx="170" cy="168" rx="16" ry="8" fill="#fff" opacity=".4" transform="rotate(-25 170 168)"/>
+<path d="M166 172l20 5M234 172l-20 5" stroke="#7a2a10" stroke-width="4" stroke-linecap="round"/>
+${eyes([178,222],188,8,m)}${mouth(200,206,10,m)}<path d="M206 206l3 7 3-7z" fill="#fff"/></g>`;
+}
+
+function renderChips(){
+  $('chips').innerHTML=STAGES.map(s=>{
+    const lock=s.n>S.cleared+1;
+    return`<button type="button" class="chip${s.n===R.stage?' on':''}${lock?' lock':''}" data-s="${s.n}"><b>${lock?LOCK:s.n}</b>${s.name}</button>`;
+  }).join('');
+}
+function renderMon(){
+  const f=form(S.lv);
+  $('monG').innerHTML=mon(f.kind,mood,S.lv);
+  $('nm').textContent=f.name;
+  $('lv').textContent='Lv.'+S.lv;
+  $('xpb').style.width=Math.min(100,S.xp/need(S.lv)*100)+'%';
+}
+function renderDots(){
+  $('dots').innerHTML=Array.from({length:PER},(_,i)=>{
+    const c=i<R.res.length?(R.res[i]?'o':'x'):(i===R.i?'now':'');
+    return`<i class="${c}"></i>`;
+  }).join('');
+}
+function renderAns(){
+  const a=$('ans');a.textContent=input||'?';a.classList.toggle('empty',!input);
+}
+function renderQ(){
+  const q=R.qs[R.i],st=STAGES[R.stage-1];
+  $('stg').textContent=`ステージ${st.n}　${st.full}`;
+  $('cnt').textContent=`${Math.min(R.i+1,PER)} / ${PER}もん`;
+  $('qa').textContent=q[0];$('qo').textContent=q[1]==='+'?'＋':'−';$('qb').textContent=q[2];
+  $('qcard').className='qcard';
+  if(!$('msg').dataset.keep)$('msg').textContent=R.i===0?'10もんちゅう 8もん せいかいで クリア！':'';
+  delete $('msg').dataset.keep;
+  renderAns();renderDots();
+}
+function renderAll(){renderChips();renderMon();renderQ()}
+
+function jump(){
+  const sc=$('scene');sc.classList.remove('jump');void sc.offsetWidth;sc.classList.add('jump');
+}
+function gain(x){
+  let up=false;S.xp+=x;
+  while(S.xp>=need(S.lv)){
+    S.xp-=need(S.lv);const b=form(S.lv);S.lv++;up=true;
+    const a=form(S.lv);if(a!==b)pendEvo={b,a};
+  }
+  return up;
+}
+function press(k){
+  if(busy)return;
+  if(k==='del'){input=input.slice(0,-1);renderAns();return}
+  if(k==='ok'){submit();return}
+  if(input.length>=2)return;
+  input=input==='0'?k:input+k;renderAns();
+}
+function submit(){
+  if(busy||input==='')return;
+  busy=true;
+  const q=R.qs[R.i],ok=Number(input)===answer(q),k=qkey(q);
+  const m=S.miss[R.stage]||(S.miss[R.stage]=[]);
+  const idx=m.findIndex(x=>qkey(x)===k);
+  R.res.push(ok);
+  let text;
+  if(ok){
+    if(idx>=0)m.splice(idx,1);
+    S.total++;
+    const up=gain(XP);
+    text=pick(['せいかい！','すごい！','やったね！','ばっちり！'])+(up?' レベルアップ！':` けいけんち +${XP}`);
+    mood='happy';
+  }else{
+    if(idx<0){m.push(q);if(m.length>12)m.shift()}
+    text=`おしい！ こたえは ${answer(q)} だよ`;
+    mood='sad';
+  }
+  $('qcard').className='qcard '+(ok?'ok':'ng');
+  $('msg').textContent=text;
+  renderMon();if(ok)jump();
+  renderDots();save();
+  setTimeout(next,ok?1000:2000);
+}
+function next(){
+  input='';R.i++;mood='normal';
+  const go=()=>{if(R.i>=PER)finish();else{busy=false;renderMon();renderQ()}};
+  if(pendEvo){const e=pendEvo;pendEvo=null;showEvo(e,go)}else go();
+}
+function star(x,on){
+  return`<path transform="translate(${x} 75)" d="M0-34L10-11 35-10 15 6 22 31 0 17-22 31-15 6-35-10-10-11Z" fill="${on?'#ffc928':'none'}" stroke="${on?'#e0a400':'#b9c3de'}" stroke-width="4" stroke-linejoin="round"/>`;
+}
+function finish(){
+  const c=R.res.filter(Boolean).length,pass=c>=PASS,n=R.stage;
+  if(pass&&n>S.cleared)S.cleared=n;
+  save();renderChips();
+  const stars=c>=10?3:c>=9?2:pass?1:0;
+  const pic=`<svg viewBox="0 0 240 130" aria-hidden="true">${star(45,stars>=1)}${star(120,stars>=2)}${star(195,stars>=3)}</svg>`;
+  if(pass){
+    const btns=n<STAGES.length
+      ?[{t:`ステージ${n+1}へ すすむ`,p:true,f:()=>startRound(n+1)},{t:'もういちど',f:()=>startRound(n)}]
+      :[{t:'もういちど あそぶ',p:true,f:()=>startRound(n)}];
+    modal(pic,`ステージ${n} クリア！`,n<STAGES.length?`${c}もん せいかい。ステージ${n+1}が ひらいたよ。`:`${c}もん せいかい。ここまでが 試作版。つぎは 九九の ステージを つくる よてい。`,btns);
+  }else{
+    modal(pic,'あと すこし！',`${c}もん せいかい。8もん せいかいで クリアだよ。まちがえた もんだいは また でるよ。`,[{t:'もういちど',p:true,f:()=>startRound(n)}]);
+  }
+}
+function showEvo(e,then){
+  const pic=`<svg viewBox="110 90 220 185" aria-hidden="true">${mon(e.a.kind,'happy',S.lv)}</svg>`;
+  const t=e.b.kind==='egg'?`${e.a.name}が うまれた！`:`${e.a.name}に しんかした！`;
+  const p=e.b.kind==='egg'?'たまごから ほのおタイプの モンスターが でてきたよ。':`${e.b.name}が おおきく なったよ。`;
+  modal(pic,t,p,[{t:'やったね！',p:true,f:then}]);
+}
+function modal(pic,t,p,btns){
+  $('mpic').innerHTML=pic;$('mt').textContent=t;$('mp').textContent=p;
+  const mb=$('mb');mb.innerHTML='';onPrimary=null;
+  btns.forEach(b=>{
+    const el=document.createElement('button');el.type='button';el.textContent=b.t;if(b.p)el.className='pri';
+    const fn=()=>{$('modal').hidden=true;onPrimary=null;b.f()};
+    el.addEventListener('click',fn);if(b.p)onPrimary=fn;mb.appendChild(el);
+  });
+  $('modal').hidden=false;
+  const f=mb.querySelector('.pri')||mb.firstChild;if(f)f.focus();
+}
+function startRound(n){
+  S.stage=n;R=makeRound(n);input='';busy=false;mood='normal';
+  delete $('msg').dataset.keep;save();renderAll();
+}
+
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
+$('chips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b||busy)return;
+  const n=Number(b.dataset.s);
+  if(n>S.cleared+1){$('msg').textContent='まえの ステージを クリアすると ひらくよ';return}
+  if(n!==R.stage)startRound(n);
+});
+$('reset').addEventListener('click',()=>{
+  if(busy)return;
+  modal('','はじめから やりなおす？','モンスターも ステージも さいしょに もどるよ。',[
+    {t:'やめる',p:true,f:()=>{}},
+    {t:'はじめから にする',f:()=>{S=fresh();pendEvo=null;startRound(1)}}
+  ]);
+});
+document.addEventListener('keydown',e=>{
+  if(!$('modal').hidden){if(e.key==='Enter'&&onPrimary&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();onPrimary()}return}
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==='Backspace'){e.preventDefault();press('del')}
+  else if(e.key==='Enter'){e.preventDefault();press('ok')}
+});
+
+function start(d){
+  S=(d&&d.S&&typeof d.S.lv==='number')?Object.assign(fresh(),d.S):(load()||fresh());
+  R=(d&&d.R&&Array.isArray(d.R.qs)&&d.R.i<PER)?d.R:makeRound(S.stage);
+  renderAll();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({S,R}));
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+}
+</script>
+</body>
