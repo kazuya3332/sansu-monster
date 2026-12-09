@@ -38,11 +38,18 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .grp .row{display:flex;gap:4px}
 .grp i{width:clamp(15px,4.2vw,20px);aspect-ratio:1;border-radius:50%;background:var(--fire)}
 .grp.b i{background:#2f8fe0}
+.grp.c i{background:#3aa04a}
 .grp i.g{margin-left:6px}
 .hop{font-size:30px;font-weight:800;line-height:1}
 .mbtns.ages,.mbtns.pick{grid-template-columns:repeat(3,minmax(0,1fr))}
-.mbtns.pick button{padding:6px 4px 10px;font-size:16px}
+.mbtns.pick button{padding:6px 4px 10px;font-size:15px;letter-spacing:-.03em}
 .mbtns.pick svg{width:100%;height:auto;margin:0}
+.mbtns.pick button small{display:block;font-size:13px;color:var(--muted)}
+.mbtns.pick button.now{box-shadow:0 0 0 3px var(--fire) inset}
+.mbtns.pick button.pri{grid-column:1/-1}
+.mbox{max-height:calc(100dvh - 32px);overflow-y:auto}
+.prob.sp{font-size:clamp(34px,9vw,56px)}
+.nak{border:0;background:var(--card);color:var(--ink);font-size:15px;font-weight:800;min-height:40px;padding:0 12px;border-radius:12px}
 h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
 .reset{border:0;background:none;color:var(--muted);font-size:14px;padding:10px 4px;min-height:44px;text-decoration:underline}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -109,7 +116,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 <body>
 <div class="app">
   <header class="top">
-    <div class="bar"><h1>さんすうモンスター</h1><div class="tools"><button class="sw" id="hintsw" type="button" role="switch" aria-checked="false">ヒント<i></i></button><button class="reset" id="reset" type="button">はじめから</button></div></div>
+    <div class="bar"><h1>さんすうモンスター</h1><div class="tools"><button class="sw" id="hintsw" type="button" role="switch" aria-checked="false">ヒント<i></i></button><button class="nak" id="nak" type="button">なかま</button><button class="reset" id="reset" type="button">はじめから</button></div></div>
     <nav class="chips" id="chips" aria-label="ステージ"></nav>
   </header>
 
@@ -137,7 +144,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
   <section class="play">
     <div class="qcard" id="qcard" aria-live="polite">
       <div class="meta"><span id="stg"></span><span id="cnt"></span></div>
-      <div class="prob"><span id="qa"></span><span id="qo"></span><span id="qb"></span><span>＝</span><span class="ans empty" id="ans">?</span></div>
+      <div class="prob"><span id="qa"></span><span id="qo"></span><span id="qb"></span><span id="qo2" hidden></span><span id="qc" hidden></span><span>＝</span><span class="ans empty" id="ans">?</span></div>
       <div class="hint" id="hint" hidden aria-label="かずの ヒント"></div>
       <div class="msg" id="msg"></div>
       <div class="dots" id="dots"></div>
@@ -149,7 +156,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。きろくは この端末の ブラウザに のこります。</p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。</p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -174,22 +181,31 @@ const STEPS=3;
 const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'}];
 // Lv.10で えらぶ 3タイプ（さいしょの 1たいだけ、たまご→むぞくせい→えらんだ タイプ）
 const TYPES={
-  fire:{tag:'ほのお',name:'ホムラドン',bg:'#ff6a2a',c:'#ff8a2a',d:'#d4561a',belly:'#ffe6b8',line:'#f0c98a',brow:'#7a2a10'},
-  water:{tag:'みず',name:'ナミドン',bg:'#2f8be6',c:'#5aaef2',d:'#2a74c4',belly:'#e2f3ff',line:'#a9d4f5',brow:'#123e6b'},
-  wood:{tag:'き',name:'モリドン',bg:'#3aa04a',c:'#72c45e',d:'#3f8f3a',belly:'#f3f7cc',line:'#d2de98',brow:'#24501c'}
+  fire:{tag:'ほのお',name:'ホムラドン',baby:'ヒノコ',bg:'#ff6a2a',c:'#ff8a2a',d:'#d4561a',belly:'#ffe6b8',line:'#f0c98a',brow:'#7a2a10'},
+  water:{tag:'みず',name:'ナミドン',baby:'ポチャ',bg:'#2f8be6',c:'#5aaef2',d:'#2a74c4',belly:'#e2f3ff',line:'#a9d4f5',brow:'#123e6b'},
+  wood:{tag:'き',name:'モリドン',baby:'メブキ',bg:'#3aa04a',c:'#72c45e',d:'#3f8f3a',belly:'#f3f7cc',line:'#d2de98',brow:'#24501c'}
 };
 const LOCK='<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="2" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-let S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
+let SP=null,S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
 
-const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null});
+const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null,egg:false,stock:[]});
 const young=()=>S.age!=null&&S.age<=6;
 const stepOf=n=>(!young()||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
 const need=lv=>20+lv*5;
 const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
 const needPick=()=>S.lv>=FORMS[2].min&&!TYPES[S.type];
-const look=()=>{const f=form(S.lv);if(f.kind!=='adult')return f;if(!TYPES[S.type])return FORMS[1];const P=TYPES[S.type];return{kind:'adult',name:P.name,tag:P.tag,bg:P.bg}};
+const look=(o=S)=>{
+  const k=form(o.lv).kind,P=TYPES[o.type];
+  if(!P)return k==='egg'?FORMS[0]:FORMS[1];
+  return{kind:k,name:k==='egg'?P.tag+'の たまご':k==='baby'?P.baby:P.name,tag:P.tag,bg:P.bg};
+};
 const qkey=q=>q.join('');
-const answer=q=>q[1]==='+'?q[0]+q[2]:q[0]-q[2];
+const answer=q=>{let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:v-q[i+1];return v};
+// いま そだてている 1たいは S.lv/xp/type/egg、ほかの なかまは S.stock に いれる
+const cur=()=>({lv:S.lv,xp:S.xp,type:S.type,egg:!!S.egg});
+const setCur=o=>{S.lv=o.lv;S.xp=o.xp;S.type=o.type;S.egg=!!o.egg};
+// たまごは 1たいに つき 1かい。Lv.10いじょうで タイプが きまっていれば もらえる
+const canSp=()=>S.lv>=FORMS[2].min&&!!TYPES[S.type]&&!S.egg;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v.lv==='number')return Object.assign(fresh(),v)}catch(e){}return null}
 
@@ -220,20 +236,25 @@ function mon(kind,m,lv,type){
   const sh=rx=>`<ellipse cx="200" cy="262" rx="${rx}" ry="9" fill="#000" opacity=".16"/>`;
   if(kind==='egg'){
     const crack='fill="none" stroke="#b8865a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+    const T=TYPES[type],sp=T?[T.c,T.d,T.c,T.d]:['#ff8a4a','#5aaef2','#72c45e','#ffc928'];
     return sh(48)+`<g class="mon"><path d="M200 135C238 135 254 200 250 222C246 248 226 260 200 260C174 260 154 248 150 222C146 200 162 135 200 135Z" fill="#fff3d6"/>
 <path d="M200 135C238 135 254 200 250 222C246 248 226 260 200 260C222 250 236 230 234 205C232 170 220 140 200 135Z" fill="#e9c995" opacity=".55"/>
-<circle cx="178" cy="215" r="10" fill="#ff8a4a"/><circle cx="224" cy="180" r="8" fill="#5aaef2"/><circle cx="210" cy="240" r="6" fill="#72c45e"/><circle cx="232" cy="214" r="5" fill="#ffc928"/>
+<circle cx="178" cy="215" r="10" fill="${sp[0]}"/><circle cx="224" cy="180" r="8" fill="${sp[1]}"/><circle cx="210" cy="240" r="6" fill="${sp[2]}"/><circle cx="232" cy="214" r="5" fill="${sp[3]}"/>
 <ellipse cx="181" cy="166" rx="8" ry="16" fill="#fff" opacity=".8" transform="rotate(-20 181 166)"/>
 ${lv>=3?`<path d="M176 196l8-10 6 9 8-11 7 10" ${crack}/>`:''}${lv>=4?`<path d="M204 230l7-8 6 7 9-9" ${crack}/>`:''}</g>`;
   }
   if(kind==='baby'){
-    const c='#cbbaf2',d='#9d88d8';
-    return sh(54)+`<g class="mon"><path d="M197 172C189 156 197 141 211 145C222 149 218 162 207 160" fill="none" stroke="${d}" stroke-width="6" stroke-linecap="round"/>
+    const T=TYPES[type],c=T?T.c:'#cbbaf2',d=T?T.d:'#9d88d8',belly=T?T.belly:'#fff7ea';
+    const top=type==='fire'?flame(200,172,26,58)
+      :type==='water'?`<path d="M200 128C211 146 215 154 215 160A15 15 0 0 1 185 160C185 154 189 146 200 128Z" fill="#8fd0ff"/>`
+      :type==='wood'?`<path d="M200 170V152" stroke="#7a5428" stroke-width="4" stroke-linecap="round"/><path d="M200 154C190 140 176 142 172 146C178 158 192 160 200 154Z" fill="#4fae46"/><path d="M200 152C206 136 222 134 228 138C224 152 210 158 200 152Z" fill="#8bd46e"/>`
+      :`<path d="M197 172C189 156 197 141 211 145C222 149 218 162 207 160" fill="none" stroke="${d}" stroke-width="6" stroke-linecap="round"/>`;
+    return sh(54)+`<g class="mon">${top}
 <ellipse cx="180" cy="254" rx="15" ry="8" fill="${d}"/><ellipse cx="220" cy="254" rx="15" ry="8" fill="${d}"/>
 <clipPath id="cb"><ellipse cx="200" cy="214" rx="56" ry="46"/></clipPath>
 <ellipse cx="200" cy="214" rx="56" ry="46" fill="${c}"/>
 <ellipse cx="226" cy="226" rx="50" ry="46" fill="${d}" opacity=".35" clip-path="url(#cb)"/>
-<ellipse cx="200" cy="234" rx="30" ry="21" fill="#fff7ea"/>
+<ellipse cx="200" cy="234" rx="30" ry="21" fill="${belly}"/>
 <ellipse cx="174" cy="188" rx="14" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 174 188)"/>
 ${eyes([182,218],205,7,m)}<ellipse cx="166" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/><ellipse cx="234" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/>
 ${mouth(200,221,8,m)}</g>`;
@@ -295,14 +316,24 @@ function renderDots(){
 function renderAns(){
   const a=$('ans');a.textContent=input||'?';a.classList.toggle('empty',!input);
 }
+const op=o=>o==='+'?'＋':'−';
+const curQ=()=>SP?SP.q:R.qs[R.i];
 function renderQ(){
-  const q=R.qs[R.i],st=STAGES[R.stage-1];
+  const q=curQ(),st=STAGES[R.stage-1];
   const t=R.step||STEPS;
-  $('stg').textContent=`ステージ${st.n}　${st.full}`+(t<STEPS||young()&&R.stage>S.cleared?`（ステップ${t}/${STEPS}）`:'');
-  $('cnt').textContent=`${Math.min(R.i+1,PER)} / ${PER}もん`;
-  $('qa').textContent=q[0];$('qo').textContent=q[1]==='+'?'＋':'−';$('qb').textContent=q[2];
+  if(SP){$('stg').textContent='★ スペシャルもんだい ★';$('cnt').textContent=''}
+  else{
+    $('stg').textContent=`ステージ${st.n}　${st.full}`+(t<STEPS||young()&&R.stage>S.cleared?`（ステップ${t}/${STEPS}）`:'');
+    $('cnt').textContent=`${Math.min(R.i+1,PER)} / ${PER}もん`;
+  }
+  $('qa').textContent=q[0];$('qo').textContent=op(q[1]);$('qb').textContent=q[2];
+  const three=q.length>3;
+  $('qo2').hidden=$('qc').hidden=!three;
+  $('qo2').textContent=three?op(q[3]):'';$('qc').textContent=three?q[4]:'';
+  $('qa').parentNode.classList.toggle('sp',three);
   $('qcard').className='qcard';
-  if(!$('msg').dataset.keep)$('msg').textContent=R.i===0?'10もんちゅう 8もん せいかいで クリア！':'';
+  if(SP)$('msg').textContent='せいかいすると たまごが もらえるよ！';
+  else if(!$('msg').dataset.keep)$('msg').textContent=R.i===0?'10もんちゅう 8もん せいかいで クリア！':'';
   delete $('msg').dataset.keep;
   renderAns();renderDots();renderHint();
 }
@@ -316,9 +347,11 @@ function grp(n,c){
   return`<span class="grp ${c}" aria-label="${n}">${rows}</span>`;
 }
 function renderHint(){
-  const h=$('hint'),q=R.qs[R.i];
+  const h=$('hint'),q=curQ();
   if(!S.hint||!q){h.hidden=true;h.innerHTML='';return}
-  h.innerHTML=grp(q[0],'a')+`<span class="hop">${q[1]==='+'?'＋':'−'}</span>`+grp(q[2],'b');
+  let html=grp(q[0],'a');
+  for(let i=1;i<q.length;i+=2)html+=`<span class="hop">${op(q[i])}</span>`+grp(q[i+1],i===1?'b':'c');
+  h.innerHTML=html;
   h.hidden=false;
 }
 function renderSw(){$('hintsw').setAttribute('aria-checked',S.hint?'true':'false')}
@@ -335,8 +368,8 @@ function jump(){
 function gain(x){
   let up=false;S.xp+=x;
   while(S.xp>=need(S.lv)){
-    S.xp-=need(S.lv);const b=form(S.lv);S.lv++;up=true;
-    const a=form(S.lv);if(a!==b)pendEvo={b,a};
+    S.xp-=need(S.lv);const b=look(),bk=form(S.lv).kind;S.lv++;up=true;
+    const a=form(S.lv);if(a.kind!==bk)pendEvo={b,a};
   }
   return up;
 }
@@ -350,6 +383,7 @@ function press(k){
 function submit(){
   if(busy||input==='')return;
   busy=true;
+  if(SP){spSubmit();return}
   const q=R.qs[R.i],ok=Number(input)===answer(q),k=qkey(q);
   const m=S.miss[R.stage]||(S.miss[R.stage]=[]);
   const idx=m.findIndex(x=>qkey(x)===k);
@@ -377,11 +411,60 @@ function next(){
   const go=()=>{if(R.i>=PER)finish();else{busy=false;renderMon();renderQ()}};
   if(pendEvo){const e=pendEvo;pendEvo=null;showEvo(e,go)}else go();
 }
+// スペシャルもんだい：3つの かずの たしざん（6さい いかは 1〜3、7さい いじょうは 1〜6）
+function special(then){
+  const m=young()?3:6;
+  SP={q:[r(1,m),'+',r(1,m),'+',r(1,m)],then};
+  input='';busy=false;mood='normal';renderMon();renderQ();
+}
+function spSubmit(){
+  const sp=SP,ok=Number(input)===answer(sp.q);
+  $('qcard').className='qcard '+(ok?'ok':'ng');
+  if(ok){
+    const own=new Set([S.type,...S.stock.map(o=>o.type)]);
+    const keys=Object.keys(TYPES),fresh2=keys.filter(k=>!own.has(k));
+    const egg={lv:1,xp:0,type:pick(fresh2.length?fresh2:keys),egg:false};
+    S.egg=true;S.stock.push(egg);save();
+    $('msg').textContent='せいかい！ たまごを もらったよ！';mood='happy';renderMon();jump();
+    setTimeout(()=>{
+      SP=null;
+      const T=TYPES[egg.type],pic=`<svg viewBox="110 90 220 185" aria-hidden="true">${mon('egg','normal',1,egg.type)}</svg>`;
+      modal(pic,`${T.tag}の たまごを もらった！`,'いま そだてる？ あとで うえの「なかま」から えらぶことも できるよ。',[
+        {t:'そだてる',p:true,f:()=>{swapTo(S.stock.length-1);sp.then()}},
+        {t:'あとで',f:sp.then}
+      ]);
+    },1200);
+  }else{
+    $('msg').textContent=`おしい！ こたえは ${answer(sp.q)}。つぎの クリアで また ちょうせん できるよ`;mood='sad';renderMon();
+    setTimeout(()=>{SP=null;sp.then()},2400);
+  }
+}
+function swapTo(i){
+  const o=S.stock.splice(i,1)[0];if(!o)return;
+  S.stock.push(cur());setCur(o);mood='normal';save();renderMon();
+}
+function showStock(){
+  const all=[cur(),...S.stock];
+  const card=(o,i)=>{const f=look(o);return{
+    h:`<svg viewBox="110 80 220 195" aria-hidden="true">${mon(f.kind,'normal',o.lv,o.type)}</svg>${f.name}<small>${i===0?'そだてちゅう':'Lv.'+o.lv}</small>`,
+    a:`${f.name} Lv.${o.lv}`+(i===0?' そだてちゅう':''),c:i===0?'now':'',
+    f:i===0?()=>{}:()=>swapTo(i-1)}};
+  const p=all.length>1?'そだてたい なかまを タップしてね。':'Lv.10に なって クリアすると、スペシャルもんだいで たまごが もらえるよ。';
+  modal('',`なかま（${all.length}たい）`,p,[...all.map(card),{t:'とじる',p:true,f:()=>{}}],'pick');
+}
 function star(x,on){
   return`<path transform="translate(${x} 75)" d="M0-34L10-11 35-10 15 6 22 31 0 17-22 31-15 6-35-10-10-11Z" fill="${on?'#ffc928':'none'}" stroke="${on?'#e0a400':'#b9c3de'}" stroke-width="4" stroke-linejoin="round"/>`;
 }
 function finish(){
   const c=R.res.filter(Boolean).length,pass=c>=PASS,n=R.stage;
+  if(pass&&canSp()){
+    modal('','スペシャルもんだい！','クリア おめでとう！ みっつの かずの たしざんに せいかいすると、あたらしい たまごが もらえるよ。',
+      [{t:'ちょうせん する',p:true,f:()=>special(()=>showResult(c,pass,n))}]);
+    return;
+  }
+  showResult(c,pass,n);
+}
+function showResult(c,pass,n){
   const t=R.step||STEPS;
   if(pass&&t<STEPS){
     S.step[n]=t+1;save();
@@ -407,7 +490,10 @@ function showEvo(e,then){
   const f=look();
   const pic=`<svg viewBox="110 90 220 185" aria-hidden="true">${mon(f.kind,'happy',S.lv,S.type)}</svg>`;
   const t=e.b.kind==='egg'?`${f.name}が うまれた！`:`${f.name}に しんかした！`;
-  const p=e.b.kind==='egg'?'たまごから モンスターが でてきたよ。Lv.10に なると すがたを えらべるよ。':`${e.b.name}が おおきく なったよ。`;
+  const T=TYPES[S.type];
+  const p=e.b.kind==='egg'
+    ?(T?`たまごから ${T.tag}タイプの モンスターが でてきたよ。`:'たまごから モンスターが でてきたよ。Lv.10に なると すがたを えらべるよ。')
+    :`${e.b.name}が おおきく なったよ。`+(f.kind==='adult'&&!S.egg?'これからは クリアすると スペシャルもんだいに ちょうせん できるよ。':'');
   modal(pic,t,p,[{t:'やったね！',p:true,f:then}]);
 }
 function pickType(then){
@@ -422,7 +508,7 @@ function modal(pic,t,p,btns,cls){
   $('mpic').innerHTML=pic;$('mt').textContent=t;$('mp').textContent=p;
   const mb=$('mb');mb.innerHTML='';mb.className='mbtns'+(cls?' '+cls:'');onPrimary=null;
   btns.forEach(b=>{
-    const el=document.createElement('button');el.type='button';if(b.h){el.innerHTML=b.h;el.setAttribute('aria-label',b.a)}else el.textContent=b.t;if(b.p)el.className='pri';
+    const el=document.createElement('button');el.type='button';if(b.h){el.innerHTML=b.h;el.setAttribute('aria-label',b.a)}else el.textContent=b.t;el.className=((b.p?'pri ':'')+(b.c||'')).trim();
     const fn=()=>{$('modal').hidden=true;onPrimary=null;b.f()};
     el.addEventListener('click',fn);if(b.p)onPrimary=fn;mb.appendChild(el);
   });
@@ -430,7 +516,7 @@ function modal(pic,t,p,btns,cls){
   const f=mb.querySelector('.pri')||mb.firstChild;if(f)f.focus();
 }
 function startRound(n){
-  S.stage=n;R=makeRound(n);input='';busy=false;mood='normal';
+  SP=null;S.stage=n;R=makeRound(n);input='';busy=false;mood='normal';
   delete $('msg').dataset.keep;save();renderAll();
   if(S.age!=null&&needPick())pickType(()=>{});
 }
@@ -447,18 +533,19 @@ function tapMon(){
 $('scene').addEventListener('click',tapMon);
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
 $('chips').addEventListener('click',e=>{
-  const b=e.target.closest('.chip');if(!b||busy)return;
+  const b=e.target.closest('.chip');if(!b||busy||SP)return;
   const n=Number(b.dataset.s);
   if(n>S.cleared+1){$('msg').textContent='まえの ステージを クリアすると ひらくよ';return}
   if(n!==R.stage)startRound(n);
 });
 $('reset').addEventListener('click',()=>{
   if(busy)return;
-  modal('','はじめから やりなおす？','モンスターも ステージも さいしょに もどるよ。',[
+  modal('','はじめから やりなおす？','モンスターも なかまも ステージも さいしょに もどるよ。',[
     {t:'やめる',p:true,f:()=>{}},
-    {t:'はじめから にする',f:()=>{S=fresh();pendEvo=null;startRound(1);askAge()}}
+    {t:'はじめから にする',f:()=>{S=fresh();SP=null;pendEvo=null;startRound(1);askAge()}}
   ]);
 });
+$('nak').addEventListener('click',()=>{if(busy||SP)return;showStock()});
 $('hintsw').addEventListener('click',()=>{S.hint=!S.hint;save();renderSw();renderHint()});
 document.addEventListener('keydown',e=>{
   if(!$('modal').hidden){if(e.key==='Enter'&&onPrimary&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();onPrimary()}return}
