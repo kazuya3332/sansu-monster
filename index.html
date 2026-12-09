@@ -40,7 +40,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .grp.b i{background:#2f8fe0}
 .grp i.g{margin-left:6px}
 .hop{font-size:30px;font-weight:800;line-height:1}
-.mbtns.ages{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mbtns.ages,.mbtns.pick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mbtns.pick button{padding:6px 4px 10px;font-size:16px}
+.mbtns.pick svg{width:100%;height:auto;margin:0}
 h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
 .reset{border:0;background:none;color:var(--muted);font-size:14px;padding:10px 4px;min-height:44px;text-decoration:underline}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -122,7 +124,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <g style="fill:var(--grass2)"><use href="#tuft" x="40" y="262"/><use href="#tuft" x="95" y="272"/><use href="#tuft" x="300" y="266"/><use href="#tuft" x="352" y="258"/><use href="#tuft" x="140" y="252"/></g>
       <g id="monG"></g>
     </svg>
-    <div class="hud"><span class="nm" id="nm"></span><span class="tag">ほのお</span><span class="lv" id="lv"></span><div class="xp"><i id="xpb"></i></div></div>
+    <div class="hud"><span class="nm" id="nm"></span><span class="tag" id="tag"></span><span class="lv" id="lv"></span><div class="xp"><i id="xpb"></i></div></div>
   </section>
 
   <section class="play">
@@ -140,7 +142,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）とモンスター1体。きろくは この端末の ブラウザに のこります。</p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。きろくは この端末の ブラウザに のこります。</p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -162,15 +164,23 @@ const STAGES=[
   {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:t=>{const u=r(0,[2,4,8][t-1]);return[10+u,'-',r(u+1,t===1?5:9)]}}
 ];
 const STEPS=3;
-const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg'},{min:5,name:'ヒノコ',kind:'baby'},{min:10,name:'ホムラドン',kind:'adult'}];
+const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'}];
+// Lv.10で えらぶ 3タイプ（さいしょの 1たいだけ、たまご→むぞくせい→えらんだ タイプ）
+const TYPES={
+  fire:{tag:'ほのお',name:'ホムラドン',bg:'#ff6a2a',c:'#ff8a2a',d:'#d4561a',belly:'#ffe6b8',line:'#f0c98a',brow:'#7a2a10'},
+  water:{tag:'みず',name:'ナミドン',bg:'#2f8be6',c:'#5aaef2',d:'#2a74c4',belly:'#e2f3ff',line:'#a9d4f5',brow:'#123e6b'},
+  wood:{tag:'き',name:'モリドン',bg:'#3aa04a',c:'#72c45e',d:'#3f8f3a',belly:'#f3f7cc',line:'#d2de98',brow:'#24501c'}
+};
 const LOCK='<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="2" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 let S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
 
-const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{}});
+const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null});
 const young=()=>S.age!=null&&S.age<=6;
 const stepOf=n=>(!young()||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
 const need=lv=>20+lv*5;
 const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
+const needPick=()=>S.lv>=FORMS[2].min&&!TYPES[S.type];
+const look=()=>{const f=form(S.lv);if(f.kind!=='adult')return f;if(!TYPES[S.type])return FORMS[1];const P=TYPES[S.type];return{kind:'adult',name:P.name,tag:P.tag,bg:P.bg}};
 const qkey=q=>q.join('');
 const answer=q=>q[1]==='+'?q[0]+q[2]:q[0]-q[2];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -199,39 +209,59 @@ function mouth(x,y,s,m){
 }
 const flame=(x,y,w,h)=>`<path d="M${x} ${y-h}C${x+w*.6} ${y-h*.55} ${x+w} ${y-h*.3} ${x+w*.55} ${y}L${x-w*.55} ${y}C${x-w} ${y-h*.35} ${x-w*.3} ${y-h*.6} ${x} ${y-h}Z" fill="#ff4f2a"/><path d="M${x} ${y-h*.6}C${x+w*.4} ${y-h*.35} ${x+w*.55} ${y-h*.15} ${x+w*.3} ${y}L${x-w*.3} ${y}C${x-w*.55} ${y-h*.2} ${x-w*.2} ${y-h*.4} ${x} ${y-h*.6}Z" fill="#ffd23f"/>`;
 
-function mon(kind,m,lv){
+function mon(kind,m,lv,type){
   const sh=rx=>`<ellipse cx="200" cy="262" rx="${rx}" ry="9" fill="#000" opacity=".16"/>`;
   if(kind==='egg'){
     const crack='fill="none" stroke="#b8865a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
     return sh(48)+`<g class="mon"><path d="M200 135C238 135 254 200 250 222C246 248 226 260 200 260C174 260 154 248 150 222C146 200 162 135 200 135Z" fill="#fff3d6"/>
 <path d="M200 135C238 135 254 200 250 222C246 248 226 260 200 260C222 250 236 230 234 205C232 170 220 140 200 135Z" fill="#e9c995" opacity=".55"/>
-<circle cx="178" cy="215" r="10" fill="#ff9b3d"/><circle cx="224" cy="180" r="8" fill="#ff9b3d"/><circle cx="210" cy="240" r="6" fill="#ff9b3d"/><circle cx="232" cy="214" r="5" fill="#ff9b3d"/>
+<circle cx="178" cy="215" r="10" fill="#ff8a4a"/><circle cx="224" cy="180" r="8" fill="#5aaef2"/><circle cx="210" cy="240" r="6" fill="#72c45e"/><circle cx="232" cy="214" r="5" fill="#ffc928"/>
 <ellipse cx="181" cy="166" rx="8" ry="16" fill="#fff" opacity=".8" transform="rotate(-20 181 166)"/>
 ${lv>=3?`<path d="M176 196l8-10 6 9 8-11 7 10" ${crack}/>`:''}${lv>=4?`<path d="M204 230l7-8 6 7 9-9" ${crack}/>`:''}</g>`;
   }
   if(kind==='baby'){
-    return sh(54)+`<g class="mon">${flame(200,172,26,58)}
-<ellipse cx="180" cy="254" rx="15" ry="8" fill="#e2601a"/><ellipse cx="220" cy="254" rx="15" ry="8" fill="#e2601a"/>
+    const c='#cbbaf2',d='#9d88d8';
+    return sh(54)+`<g class="mon"><path d="M197 172C189 156 197 141 211 145C222 149 218 162 207 160" fill="none" stroke="${d}" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="180" cy="254" rx="15" ry="8" fill="${d}"/><ellipse cx="220" cy="254" rx="15" ry="8" fill="${d}"/>
 <clipPath id="cb"><ellipse cx="200" cy="214" rx="56" ry="46"/></clipPath>
-<ellipse cx="200" cy="214" rx="56" ry="46" fill="#ff8a2a"/>
-<ellipse cx="226" cy="226" rx="50" ry="46" fill="#e2601a" opacity=".35" clip-path="url(#cb)"/>
-<ellipse cx="200" cy="234" rx="30" ry="21" fill="#ffe6b8"/>
+<ellipse cx="200" cy="214" rx="56" ry="46" fill="${c}"/>
+<ellipse cx="226" cy="226" rx="50" ry="46" fill="${d}" opacity=".35" clip-path="url(#cb)"/>
+<ellipse cx="200" cy="234" rx="30" ry="21" fill="#fff7ea"/>
 <ellipse cx="174" cy="188" rx="14" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 174 188)"/>
 ${eyes([182,218],205,7,m)}<ellipse cx="166" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/><ellipse cx="234" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/>
 ${mouth(200,221,8,m)}</g>`;
   }
-  return sh(74)+`<g class="mon"><path d="M252 226C284 226 298 206 294 184C308 200 314 226 298 242C284 254 262 252 250 246Z" fill="#ff8a2a"/>${flame(296,190,14,34)}
-<path d="M160 156L146 112L184 142Z" fill="#ffe6b8"/><path d="M240 156L254 112L216 142Z" fill="#ffe6b8"/>
-${flame(200,148,30,64)}
-<ellipse cx="172" cy="256" rx="20" ry="10" fill="#d4561a"/><ellipse cx="228" cy="256" rx="20" ry="10" fill="#d4561a"/>
-<clipPath id="ca"><ellipse cx="200" cy="200" rx="68" ry="60"/></clipPath>
-<ellipse cx="200" cy="200" rx="68" ry="60" fill="#ff8a2a"/>
-<ellipse cx="232" cy="214" rx="60" ry="60" fill="#d4561a" opacity=".35" clip-path="url(#ca)"/>
-<ellipse cx="200" cy="224" rx="40" ry="32" fill="#ffe6b8"/>
-<path d="M176 214h48M172 228h56M178 242h44" stroke="#f0c98a" stroke-width="3" stroke-linecap="round"/>
-<ellipse cx="136" cy="214" rx="12" ry="20" fill="#ff8a2a" transform="rotate(25 136 214)"/><ellipse cx="264" cy="214" rx="12" ry="20" fill="#e2701f" transform="rotate(-25 264 214)"/>
+  return sh(74)+adult(TYPES[type]?type:'fire',m);
+}
+// しんかご：からだは きょうつうで、あたま・しっぽの かざりだけ タイプで かえる
+function adult(t,m){
+  const P=TYPES[t],id='ca'+t;
+  const tailBody=`<path d="M252 226C284 226 298 206 294 184C308 200 314 226 298 242C284 254 262 252 250 246Z" fill="${P.c}"/>`;
+  let tail,head;
+  if(t==='fire'){
+    tail=tailBody+flame(296,190,14,34);
+    head=`<path d="M160 156L146 112L184 142Z" fill="${P.belly}"/><path d="M240 156L254 112L216 142Z" fill="${P.belly}"/>${flame(200,148,30,64)}`;
+  }else if(t==='water'){
+    tail=tailBody+`<path d="M296 192L280 164L300 176L318 160L308 196Z" fill="${P.d}"/>`;
+    head=`<path d="M168 150C176 112 216 100 240 116C224 122 214 136 216 150Z" fill="#8fd0ff"/>
+<path d="M232 84C242 100 246 108 246 114A14 14 0 0 1 218 114C218 108 222 100 232 84Z" fill="#8fd0ff"/>
+<circle cx="268" cy="128" r="7" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/><circle cx="282" cy="108" r="4" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>`;
+  }else{
+    tail=tailBody+`<path d="M294 186C306 162 330 162 338 168C330 190 310 196 294 186Z" fill="${P.d}"/>`;
+    head=`<path d="M200 146C200 130 203 122 207 114" fill="none" stroke="#7a5428" stroke-width="5" stroke-linecap="round"/>
+<path d="M205 118C190 96 166 98 160 104C170 124 192 128 205 118Z" fill="#4fae46"/><path d="M207 116C216 92 240 88 248 92C242 114 222 122 207 116Z" fill="#8bd46e"/>
+<circle cx="150" cy="150" r="9" fill="#ff8fb1"/><circle cx="150" cy="150" r="4" fill="#ffe066"/>`;
+  }
+  return`<g class="mon">${tail}${head}
+<ellipse cx="172" cy="256" rx="20" ry="10" fill="${P.d}"/><ellipse cx="228" cy="256" rx="20" ry="10" fill="${P.d}"/>
+<clipPath id="${id}"><ellipse cx="200" cy="200" rx="68" ry="60"/></clipPath>
+<ellipse cx="200" cy="200" rx="68" ry="60" fill="${P.c}"/>
+<ellipse cx="232" cy="214" rx="60" ry="60" fill="${P.d}" opacity=".35" clip-path="url(#${id})"/>
+<ellipse cx="200" cy="224" rx="40" ry="32" fill="${P.belly}"/>
+<path d="M176 214h48M172 228h56M178 242h44" stroke="${P.line}" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="136" cy="214" rx="12" ry="20" fill="${P.c}" transform="rotate(25 136 214)"/><ellipse cx="264" cy="214" rx="12" ry="20" fill="${P.d}" transform="rotate(-25 264 214)"/>
 <ellipse cx="170" cy="168" rx="16" ry="8" fill="#fff" opacity=".4" transform="rotate(-25 170 168)"/>
-<path d="M166 172l20 5M234 172l-20 5" stroke="#7a2a10" stroke-width="4" stroke-linecap="round"/>
+<path d="M166 172l20 5M234 172l-20 5" stroke="${P.brow}" stroke-width="4" stroke-linecap="round"/>
 ${eyes([178,222],188,8,m)}${mouth(200,206,10,m)}<path d="M206 206l3 7 3-7z" fill="#fff"/></g>`;
 }
 
@@ -242,9 +272,10 @@ function renderChips(){
   }).join('');
 }
 function renderMon(){
-  const f=form(S.lv);
-  $('monG').innerHTML=mon(f.kind,mood,S.lv);
+  const f=look();
+  $('monG').innerHTML=mon(f.kind,mood,S.lv,S.type);
   $('nm').textContent=f.name;
+  const tg=$('tag');tg.textContent=f.tag;tg.style.background=f.bg;
   $('lv').textContent='Lv.'+S.lv;
   $('xpb').style.width=Math.min(100,S.xp/need(S.lv)*100)+'%';
 }
@@ -365,16 +396,26 @@ function finish(){
   }
 }
 function showEvo(e,then){
-  const pic=`<svg viewBox="110 90 220 185" aria-hidden="true">${mon(e.a.kind,'happy',S.lv)}</svg>`;
-  const t=e.b.kind==='egg'?`${e.a.name}が うまれた！`:`${e.a.name}に しんかした！`;
-  const p=e.b.kind==='egg'?'たまごから ほのおタイプの モンスターが でてきたよ。':`${e.b.name}が おおきく なったよ。`;
+  if(e.a.kind==='adult'&&!TYPES[S.type]){pickType(then);return}
+  const f=look();
+  const pic=`<svg viewBox="110 90 220 185" aria-hidden="true">${mon(f.kind,'happy',S.lv,S.type)}</svg>`;
+  const t=e.b.kind==='egg'?`${f.name}が うまれた！`:`${f.name}に しんかした！`;
+  const p=e.b.kind==='egg'?'たまごから モンスターが でてきたよ。Lv.10に なると すがたを えらべるよ。':`${e.b.name}が おおきく なったよ。`;
   modal(pic,t,p,[{t:'やったね！',p:true,f:then}]);
+}
+function pickType(then){
+  const from=FORMS[1].name;
+  modal('',`${from}が しんかするよ！`,'どの モンスターに する？',Object.keys(TYPES).map(k=>({
+    h:`<svg viewBox="110 80 220 195" aria-hidden="true">${mon('adult','happy',S.lv,k)}</svg>${TYPES[k].tag}`,
+    a:`${TYPES[k].tag}の ${TYPES[k].name}`,
+    f:()=>{S.type=k;save();renderMon();showEvo({b:FORMS[1],a:FORMS[2]},then)}
+  })),'pick');
 }
 function modal(pic,t,p,btns,cls){
   $('mpic').innerHTML=pic;$('mt').textContent=t;$('mp').textContent=p;
   const mb=$('mb');mb.innerHTML='';mb.className='mbtns'+(cls?' '+cls:'');onPrimary=null;
   btns.forEach(b=>{
-    const el=document.createElement('button');el.type='button';el.textContent=b.t;if(b.p)el.className='pri';
+    const el=document.createElement('button');el.type='button';if(b.h){el.innerHTML=b.h;el.setAttribute('aria-label',b.a)}else el.textContent=b.t;if(b.p)el.className='pri';
     const fn=()=>{$('modal').hidden=true;onPrimary=null;b.f()};
     el.addEventListener('click',fn);if(b.p)onPrimary=fn;mb.appendChild(el);
   });
@@ -384,6 +425,7 @@ function modal(pic,t,p,btns,cls){
 function startRound(n){
   S.stage=n;R=makeRound(n);input='';busy=false;mood='normal';
   delete $('msg').dataset.keep;save();renderAll();
+  if(S.age!=null&&needPick())pickType(()=>{});
 }
 
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
@@ -413,6 +455,7 @@ function start(d){
   R=(d&&d.R&&Array.isArray(d.R.qs)&&d.R.i<PER)?d.R:makeRound(S.stage);
   renderAll();
   if(S.age==null)askAge();
+  else if(needPick())pickType(()=>{});
 }
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S,R}));
