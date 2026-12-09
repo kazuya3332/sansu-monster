@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>さんすうモンスター</title>
-<meta name="claude:search" content="小学校低学年向けの計算ゲーム。たし算・ひき算の問題に大きな数字ボタンで答えると、たまごから生まれたモンスターが育ってレベルアップ・進化する。10問中8問正解でステージクリア、次のステージが開く。育成ゲーム風の算数ドリル、九九モンスターの試作版。">
+<meta name="claude:search" content="小学校低学年向けの計算ゲーム。たし算・ひき算の問題に大きな数字ボタンで答えると、たまごから生まれたモンスターが育ってレベルアップ・進化する。10問中8問正解でステージクリア、次のステージが開く。最初に年齢を聞き、6歳以下には数を丸の並びで見せるヒントが付く（オン・オフ切り替え可）。育成ゲーム風の算数ドリル、九九モンスターの試作版。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -25,7 +25,22 @@ button{font-family:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .app{min-height:100%;max-width:1100px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 16px;display:grid;gap:12px;grid-template-rows:auto minmax(190px,1fr) auto}
 .top{display:grid;gap:8px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.tools{display:flex;align-items:center;gap:10px}
+.sw{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font-size:15px;font-weight:800;min-height:44px;padding:0 4px}
+.sw i{position:relative;width:46px;height:28px;border-radius:14px;background:color-mix(in srgb,var(--card) 55%,transparent);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw[aria-checked=true] i{background:var(--ok)}
+.sw[aria-checked=true] i::after{transform:translateX(18px)}
+.hint{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;margin:6px 0 2px}
+.hint[hidden]{display:none}
+.grp{display:grid;gap:4px}
+.grp .row{display:flex;gap:4px}
+.grp i{width:clamp(15px,4.2vw,20px);aspect-ratio:1;border-radius:50%;background:var(--fire)}
+.grp.b i{background:#2f8fe0}
+.grp i.g{margin-left:6px}
+.hop{font-size:30px;font-weight:800;line-height:1}
+.mbtns.ages{grid-template-columns:repeat(3,minmax(0,1fr))}
 h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
 .reset{border:0;background:none;color:var(--muted);font-size:14px;padding:10px 4px;min-height:44px;text-decoration:underline}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
@@ -46,7 +61,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .mon{transform-box:fill-box;transform-origin:50% 100%}
 .jump .mon{animation:jump .6s ease-out}
 @keyframes jump{0%{transform:translateY(0) scale(1)}25%{transform:translateY(0) scale(1.08,.9)}55%{transform:translateY(-26px) scale(.95,1.06)}80%{transform:translateY(0) scale(1.05,.95)}100%{transform:none}}
-@media(prefers-reduced-motion:reduce){.jump .mon{animation:none}.xp i{transition:none}}
+@media(prefers-reduced-motion:reduce){.jump .mon{animation:none}.xp i,.sw i,.sw i::after{transition:none}}
 .play{display:grid;gap:12px;align-content:start}
 .qcard{background:var(--card);border-radius:24px;padding:14px 16px;text-align:center;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.1)}
 .qcard.ok{border-color:var(--ok)}
@@ -85,7 +100,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 <body>
 <div class="app">
   <header class="top">
-    <div class="bar"><h1>さんすうモンスター</h1><button class="reset" id="reset" type="button">はじめから</button></div>
+    <div class="bar"><h1>さんすうモンスター</h1><div class="tools"><button class="sw" id="hintsw" type="button" role="switch" aria-checked="false">ヒント<i></i></button><button class="reset" id="reset" type="button">はじめから</button></div></div>
     <nav class="chips" id="chips" aria-label="ステージ"></nav>
   </header>
 
@@ -114,6 +129,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
     <div class="qcard" id="qcard" aria-live="polite">
       <div class="meta"><span id="stg"></span><span id="cnt"></span></div>
       <div class="prob"><span id="qa"></span><span id="qo"></span><span id="qb"></span><span>＝</span><span class="ans empty" id="ans">?</span></div>
+      <div class="hint" id="hint" hidden aria-label="かずの ヒント"></div>
       <div class="msg" id="msg"></div>
       <div class="dots" id="dots"></div>
     </div>
@@ -145,7 +161,7 @@ const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg'},{min:5,name:'ヒノ
 const LOCK='<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="2" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 let S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
 
-const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0});
+const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false});
 const need=lv=>20+lv*5;
 const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
 const qkey=q=>q.join('');
@@ -240,9 +256,30 @@ function renderQ(){
   $('qcard').className='qcard';
   if(!$('msg').dataset.keep)$('msg').textContent=R.i===0?'10もんちゅう 8もん せいかいで クリア！':'';
   delete $('msg').dataset.keep;
-  renderAns();renderDots();
+  renderAns();renderDots();renderHint();
 }
-function renderAll(){renderChips();renderMon();renderQ()}
+function grp(n,c){
+  let rows='';
+  for(let s=0;s<n;s+=10){
+    let row='';
+    for(let i=s;i<Math.min(n,s+10);i++)row+=`<i${i%10===5?' class="g"':''}></i>`;
+    rows+=`<span class="row">${row}</span>`;
+  }
+  return`<span class="grp ${c}" aria-label="${n}">${rows}</span>`;
+}
+function renderHint(){
+  const h=$('hint'),q=R.qs[R.i];
+  if(!S.hint||!q){h.hidden=true;h.innerHTML='';return}
+  h.innerHTML=grp(q[0],'a')+`<span class="hop">${q[1]==='+'?'＋':'−'}</span>`+grp(q[2],'b');
+  h.hidden=false;
+}
+function renderSw(){$('hintsw').setAttribute('aria-checked',S.hint?'true':'false')}
+function renderAll(){renderChips();renderMon();renderQ();renderSw()}
+function askAge(){
+  busy=true;
+  modal('','なんさい かな？','6さい いかは、かずを ◯で みせる ヒントが つくよ。うえの「ヒント」で あとから きりかえ できます。',
+    [4,5,6,7,8,9].map(a=>({t:a===9?'9さい〜':a+'さい',f:()=>{S.age=a;S.hint=a<=6;save();busy=false;renderSw();renderHint()}})),'ages');
+}
 
 function jump(){
   const sc=$('scene');sc.classList.remove('jump');void sc.offsetWidth;sc.classList.add('jump');
@@ -316,9 +353,9 @@ function showEvo(e,then){
   const p=e.b.kind==='egg'?'たまごから ほのおタイプの モンスターが でてきたよ。':`${e.b.name}が おおきく なったよ。`;
   modal(pic,t,p,[{t:'やったね！',p:true,f:then}]);
 }
-function modal(pic,t,p,btns){
+function modal(pic,t,p,btns,cls){
   $('mpic').innerHTML=pic;$('mt').textContent=t;$('mp').textContent=p;
-  const mb=$('mb');mb.innerHTML='';onPrimary=null;
+  const mb=$('mb');mb.innerHTML='';mb.className='mbtns'+(cls?' '+cls:'');onPrimary=null;
   btns.forEach(b=>{
     const el=document.createElement('button');el.type='button';el.textContent=b.t;if(b.p)el.className='pri';
     const fn=()=>{$('modal').hidden=true;onPrimary=null;b.f()};
@@ -343,9 +380,10 @@ $('reset').addEventListener('click',()=>{
   if(busy)return;
   modal('','はじめから やりなおす？','モンスターも ステージも さいしょに もどるよ。',[
     {t:'やめる',p:true,f:()=>{}},
-    {t:'はじめから にする',f:()=>{S=fresh();pendEvo=null;startRound(1)}}
+    {t:'はじめから にする',f:()=>{S=fresh();pendEvo=null;startRound(1);askAge()}}
   ]);
 });
+$('hintsw').addEventListener('click',()=>{S.hint=!S.hint;save();renderSw();renderHint()});
 document.addEventListener('keydown',e=>{
   if(!$('modal').hidden){if(e.key==='Enter'&&onPrimary&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();onPrimary()}return}
   if(/^[0-9]$/.test(e.key))press(e.key);
@@ -357,6 +395,7 @@ function start(d){
   S=(d&&d.S&&typeof d.S.lv==='number')?Object.assign(fresh(),d.S):(load()||fresh());
   R=(d&&d.R&&Array.isArray(d.R.qs)&&d.R.i<PER)?d.R:makeRound(S.stage);
   renderAll();
+  if(S.age==null)askAge();
 }
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S,R}));
