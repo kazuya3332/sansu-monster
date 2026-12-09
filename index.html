@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>さんすうモンスター</title>
-<meta name="claude:search" content="小学校低学年向けの計算ゲーム。たし算・ひき算の問題に大きな数字ボタンで答えると、たまごから生まれたモンスターが育ってレベルアップ・進化する。10問中8問正解でステージクリア、次のステージが開く。最初に年齢を聞き、6歳以下には数を丸の並びで見せるヒントが付く（オン・オフ切り替え可）。育成ゲーム風の算数ドリル、九九モンスターの試作版。">
+<meta name="claude:search" content="小学校低学年向けの計算ゲーム。たし算・ひき算の問題に大きな数字ボタンで答えると、たまごから生まれたモンスターが育ってレベルアップ・進化する。10問中8問正解でステージクリア、次のステージが開く。最初に年齢を聞き、6歳以下には数を丸の並びで見せるヒントが付く（オン・オフ切り替え可）。6歳以下は各ステージが3段階のステップに分かれ、少しずつ難しくなる。育成ゲーム風の算数ドリル、九九モンスターの試作版。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -152,16 +152,23 @@ const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[r(0,a.length-1)];
 const KEY='sansu-monster-v1', PER=10, PASS=8, XP=10;
 const STAGES=[
-  {n:1,name:'たす',full:'たしざん',gen:()=>{const a=r(1,8);return[a,'+',r(1,9-a)]}},
-  {n:2,name:'くりあがり',full:'くりあがりの たしざん',gen:()=>{const a=r(2,9);return[a,'+',r(Math.max(2,10-a),9)]}},
-  {n:3,name:'ひく',full:'ひきざん',gen:()=>{const a=r(2,9);return[a,'-',r(1,a)]}},
-  {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:()=>{const u=r(0,8);return[10+u,'-',r(u+1,9)]}}
+  {n:1,name:'たす',full:'たしざん',gen:t=>{const m=[5,7,9][t-1],a=r(1,m-1);return[a,'+',r(1,m-a)]}},
+  {n:2,name:'くりあがり',full:'くりあがりの たしざん',gen:t=>{
+    if(t===3){const a=r(2,9);return[a,'+',r(Math.max(2,10-a),9)]}
+    const big=t===1?9:pick([8,9]),x=t===1?r(1,5):r(10-big,6);
+    return Math.random()<.5?[big,'+',x]:[x,'+',big];
+  }},
+  {n:3,name:'ひく',full:'ひきざん',gen:t=>{const a=r(2,[5,7,9][t-1]);return[a,'-',r(1,a)]}},
+  {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:t=>{const u=r(0,[2,4,8][t-1]);return[10+u,'-',r(u+1,t===1?5:9)]}}
 ];
+const STEPS=3;
 const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg'},{min:5,name:'ヒノコ',kind:'baby'},{min:10,name:'ホムラドン',kind:'adult'}];
 const LOCK='<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="2" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 let S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
 
-const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false});
+const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{}});
+const young=()=>S.age!=null&&S.age<=6;
+const stepOf=n=>(!young()||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
 const need=lv=>20+lv*5;
 const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
 const qkey=q=>q.join('');
@@ -173,9 +180,11 @@ function makeRound(n){
   const st=STAGES[n-1],seen=new Set(),qs=[];
   (S.miss[n]||[]).slice(-3).forEach(q=>{if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}});
   let g=0;
-  while(qs.length<PER&&g<500){g++;const q=st.gen();if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}}
+  const t=stepOf(n);
+  while(qs.length<PER&&g<500){g++;const q=st.gen(t);if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}}
+  while(qs.length<PER)qs.push(st.gen(t));
   for(let i=qs.length-1;i>0;i--){const j=r(0,i);[qs[i],qs[j]]=[qs[j],qs[i]]}
-  return{stage:n,qs,i:0,res:[]};
+  return{stage:n,step:t,qs,i:0,res:[]};
 }
 
 function eyes(xs,y,s,m){
@@ -250,7 +259,8 @@ function renderAns(){
 }
 function renderQ(){
   const q=R.qs[R.i],st=STAGES[R.stage-1];
-  $('stg').textContent=`ステージ${st.n}　${st.full}`;
+  const t=R.step||STEPS;
+  $('stg').textContent=`ステージ${st.n}　${st.full}`+(t<STEPS||young()&&R.stage>S.cleared?`（ステップ${t}/${STEPS}）`:'');
   $('cnt').textContent=`${Math.min(R.i+1,PER)} / ${PER}もん`;
   $('qa').textContent=q[0];$('qo').textContent=q[1]==='+'?'＋':'−';$('qb').textContent=q[2];
   $('qcard').className='qcard';
@@ -278,7 +288,7 @@ function renderAll(){renderChips();renderMon();renderQ();renderSw()}
 function askAge(){
   busy=true;
   modal('','なんさい かな？','6さい いかは、かずを ◯で みせる ヒントが つくよ。うえの「ヒント」で あとから きりかえ できます。',
-    [4,5,6,7,8,9].map(a=>({t:a===9?'9さい〜':a+'さい',f:()=>{S.age=a;S.hint=a<=6;save();busy=false;renderSw();renderHint()}})),'ages');
+    [4,5,6,7,8,9].map(a=>({t:a===9?'9さい〜':a+'さい',f:()=>{S.age=a;S.hint=a<=6;startRound(S.stage)}})),'ages');
 }
 
 function jump(){
@@ -334,6 +344,13 @@ function star(x,on){
 }
 function finish(){
   const c=R.res.filter(Boolean).length,pass=c>=PASS,n=R.stage;
+  const t=R.step||STEPS;
+  if(pass&&t<STEPS){
+    S.step[n]=t+1;save();
+    const sp=`<svg viewBox="0 0 240 130" aria-hidden="true">${star(80,true)}${star(160,c>=10)}</svg>`;
+    modal(sp,`ステップ${t} クリア！`,`${c}もん せいかい。つぎは すこし むずかしく なるよ（ステップ${t+1}/${STEPS}）。`,[{t:'つぎへ',p:true,f:()=>startRound(n)}]);
+    return;
+  }
   if(pass&&n>S.cleared)S.cleared=n;
   save();renderChips();
   const stars=c>=10?3:c>=9?2:pass?1:0;
