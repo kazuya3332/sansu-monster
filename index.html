@@ -63,7 +63,14 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .mon{transform-box:fill-box;transform-origin:50% 100%}
 .jump .mon{animation:jump .6s ease-out}
 @keyframes jump{0%{transform:translateY(0) scale(1)}25%{transform:translateY(0) scale(1.08,.9)}55%{transform:translateY(-26px) scale(.95,1.06)}80%{transform:translateY(0) scale(1.05,.95)}100%{transform:none}}
-@media(prefers-reduced-motion:reduce){.jump .mon{animation:none}.xp i,.sw i,.sw i::after{transition:none}}
+#scene{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.t-hop .mon{animation:hop .7s ease-out}
+.t-wig .mon{animation:wig .7s ease-in-out}
+.t-sq .mon{animation:sq .7s ease-out}
+@keyframes hop{0%,40%,80%,100%{transform:none}20%{transform:translateY(-16px)}60%{transform:translateY(-9px)}}
+@keyframes wig{0%,100%{transform:none}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+@keyframes sq{0%,100%{transform:none}25%{transform:scale(1.18,.78)}55%{transform:scale(.9,1.14)}80%{transform:scale(1.04,.97)}}
+@media(prefers-reduced-motion:reduce){.jump .mon,.t-hop .mon,.t-wig .mon,.t-sq .mon{animation:none}.xp i,.sw i,.sw i::after{transition:none}}
 .play{display:grid;gap:12px;align-content:start}
 .qcard{background:var(--card);border-radius:24px;padding:14px 16px;text-align:center;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.1)}
 .qcard.ok{border-color:var(--ok)}
@@ -428,6 +435,16 @@ function startRound(n){
   if(S.age!=null&&needPick())pickType(()=>{});
 }
 
+const TAPS=['t-hop','t-wig','t-sq'];let tapLast='',tapT=0;
+function tapMon(){
+  const g=$('monG');
+  const c=pick(TAPS.filter(x=>x!==tapLast));tapLast=c;
+  clearTimeout(tapT);g.classList.remove(...TAPS);
+  if(!busy){mood='happy';renderMon()}
+  void g.getBBox();g.classList.add(c);
+  tapT=setTimeout(()=>{g.classList.remove(c);if(!busy&&mood==='happy'){mood='normal';renderMon()}},750);
+}
+$('scene').addEventListener('click',tapMon);
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
 $('chips').addEventListener('click',e=>{
   const b=e.target.closest('.chip');if(!b||busy)return;
