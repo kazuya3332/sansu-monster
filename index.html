@@ -110,6 +110,8 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .mbtns button{min-height:52px;border:0;border-radius:16px;font-size:18px;font-weight:800;background:var(--soft);color:var(--ink)}
 .mbtns button.pri{background:var(--fire);color:#fff;box-shadow:0 4px 0 #c4520a}
 .note{font-size:13px;color:var(--muted);text-align:center;margin:0}
+.dbg{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:6px 4px;min-height:32px}
+.pw{width:100%;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--soft);background:var(--soft);color:var(--ink);margin:4px 0 8px}
 @media(min-width:680px){.app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:20px}.top,.note{grid-column:1/-1}.scene{min-height:420px}}
 </style>
 </head>
@@ -156,7 +158,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。</p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="dbg" type="button">検証モード</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -545,6 +547,60 @@ $('reset').addEventListener('click',()=>{
     {t:'はじめから にする',f:()=>{S=fresh();SP=null;pendEvo=null;startRound(1);askAge()}}
   ]);
 });
+// 検証モード（おとな よう）：イベントまで いっきに すすめる。パスワードは こどもが まちがって さわらない ためだけの もの
+const DBG_PW='1234',BAK=KEY+'-backup';let dbgOn=false;
+const bakGet=()=>{try{return JSON.parse(localStorage.getItem(BAK)||'null')}catch(e){return null}};
+function askPw(){
+  modal('<input class="pw" id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="パスワード">','検証モード','パスワードを入力してください。',[
+    {t:'OK',p:true,f:()=>{
+      if($('pw').value===DBG_PW){
+        // はいる まえの きろくを ひかえる（すでに ひかえが あれば うわがき しない）
+        if(!bakGet())try{localStorage.setItem(BAK,JSON.stringify(S))}catch(e){}
+        dbgOn=true;showDbg();
+      }else modal('','パスワードが ちがいます','',[{t:'とじる',p:true,f:()=>{}}]);
+    }},
+    {t:'やめる',f:()=>{}}
+  ]);
+  $('pw').focus();
+}
+function dbgEvo(){const e=pendEvo;pendEvo=null;save();renderMon();if(e)showEvo(e,()=>{})}
+function dbgLevel(){gain(need(S.lv)-S.xp);dbgEvo()}
+function dbgForm(){
+  const nx=FORMS.find(f=>f.min>S.lv);
+  if(!nx){modal('','これいじょう しんか しません',`いまは Lv.${S.lv}。しんかは Lv.${FORMS[2].min}が さいご です。`,[{t:'とじる',p:true,f:()=>{}}]);return}
+  while(S.lv<nx.min)gain(need(S.lv)-S.xp);
+  dbgEvo();
+}
+function dbgClear(){
+  while(R.res.length<PER)R.res.push(true);
+  R.i=PER;busy=true;renderDots();save();finish();
+}
+function dbgEnd(restore){
+  const b=bakGet();
+  try{localStorage.removeItem(BAK)}catch(e){}
+  dbgOn=false;
+  if(restore&&b&&typeof b.lv==='number'){S=Object.assign(fresh(),b);SP=null;pendEvo=null;startRound(S.stage)}
+}
+function askEnd(){
+  const b=bakGet();
+  modal('','検証モードを おわる',b?`もとに もどすと、検証まえの きろく（${look(b).name} Lv.${b.lv}／なかま ${(b.stock||[]).length+1}たい）に もどります。`:'もどせる きろくは ありません。',[
+    ...(b?[{t:'もとに もどして おわる',p:true,f:()=>dbgEnd(true)}]:[]),
+    {t:'このまま おわる',p:!b,f:()=>dbgEnd(false)},
+    {t:'やめる',f:showDbg}
+  ]);
+}
+function showDbg(){
+  const f=look();
+  modal('','検証モード',`${f.name} Lv.${S.lv}／ステージ${R.stage}${R.step&&R.step<STEPS?` ステップ${R.step}`:''}／なかま ${S.stock.length+1}たい／たまご ${S.egg?'もらいずみ':'まだ'}`,[
+    {t:'つぎの レベルまで すすめる',f:dbgLevel},
+    {t:'つぎの しんかまで すすめる',f:dbgForm},
+    {t:'この ラウンドを ぜんもん せいかいで クリア',f:dbgClear},
+    {t:'たまごを もう いちど もらえるように する',f:()=>{S.egg=false;save();showDbg()}},
+    {t:'とじる',p:true,f:()=>{}},
+    {t:'検証モードを おわる',f:askEnd}
+  ]);
+}
+$('dbg').addEventListener('click',()=>{if(busy||SP)return;if(dbgOn)showDbg();else askPw()});
 $('nak').addEventListener('click',()=>{if(busy||SP)return;showStock()});
 $('hintsw').addEventListener('click',()=>{S.hint=!S.hint;save();renderSw();renderHint()});
 document.addEventListener('keydown',e=>{
