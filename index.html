@@ -159,7 +159,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button></p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -564,31 +564,38 @@ $('chips').addEventListener('click',e=>{
   if(n>S.cleared+1){$('msg').textContent='まえの ステージを クリアすると ひらくよ';return}
   if(n!==R.stage)startRound(n);
 });
-function askReset(){
-  modal('','はじめから やりなおす？','モンスターも なかまも ステージも さいしょに もどるよ。',[
-    {t:'やめる',p:true,f:()=>{}},
-    {t:'はじめから にする',f:()=>{S=fresh();SP=null;pendEvo=null;startRound(1);askAge()}}
-  ]);
-}
-// おうちの方へ（おとな よう）：きろくの かきだし・よみこみ、はじめから、検証モード。パスワードは こどもが まちがって さわらない ためだけの もの
-const DBG_PW='1234',BAK=KEY+'-backup';let dbgOn=false;
+// パスワードは こどもが まちがって さわらない ためだけの もの（きろくが きえる そうさと 検証モードの まえに きく）
+const PW='1234',BAK=KEY+'-backup';let dbgOn=false;
 const bakGet=()=>{try{return JSON.parse(localStorage.getItem(BAK)||'null')}catch(e){return null}};
+const PWBOX='<input class="pw" id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="パスワード">';
+// おうちの方へ の なかで パスワードを たしかめる。まちがえたら もう一度 か メニューに もどる
+function pwThen(retry,ok){
+  if($('pw').value===PW)ok();
+  else modal('','パスワードが ちがいます','',[{t:'もう一度',p:true,f:retry},{t:'もどる',f:showMenu}]);
+}
 function askPw(ok){
-  modal('<input class="pw" id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="パスワード">','おうちの方へ','パスワードを入力してください。',[
+  modal(PWBOX,'検証モード','パスワードを入力してください。',[
     {t:'OK',p:true,f:()=>{
-      if($('pw').value===DBG_PW)ok();
+      if($('pw').value===PW)ok();
       else modal('','パスワードが ちがいます','',[{t:'とじる',p:true,f:()=>{}}]);
     }},
     {t:'やめる',f:()=>{}}
   ]);
   $('pw').focus();
 }
+function askReset(){
+  modal(PWBOX,'はじめから やりなおす？','モンスターも なかまも ステージも さいしょに もどります。パスワードを入力してください。',[
+    {t:'はじめから にする',p:true,f:()=>pwThen(askReset,()=>{S=fresh();SP=null;pendEvo=null;startRound(1);askAge()})},
+    {t:'もどる',f:showMenu}
+  ]);
+  $('pw').focus();
+}
+// おうちの方へ（おとな よう）：きろくの かきだし・よみこみ、はじめから。メニューは パスワード なしで ひらける
 function showMenu(){
   modal('','おうちの方へ','記録の控えをとったり、はじめからに戻したりできます。',[
     {t:'記録を書き出す',f:showExport},
     {t:'記録を読み込む',f:showImport},
     {t:'はじめから やりなおす',f:askReset},
-    {t:'検証モード',f:startDbg},
     {t:'とじる',p:true,f:()=>{}}
   ]);
 }
@@ -597,12 +604,12 @@ function showExport(msg){
   const txt=JSON.stringify({app:'sansu-monster',v:1,S});
   modal('<textarea class="pw code" id="code" rows="5" readonly aria-label="記録の文字"></textarea>','記録を書き出す',msg||'下の文字をコピーして、メモなどに保存してください。「記録を読み込む」に貼り付けると、この記録に戻せます。',[
     {t:'コピーする',p:true,f:()=>copyCode(txt)},
-    {t:'とじる',f:()=>{}}
+    {t:'もどる',f:showMenu}
   ]);
   $('code').value=txt;
 }
 function copyCode(txt){
-  const ok=()=>modal('','コピーしました','メモなどに貼り付けて保存してください。',[{t:'とじる',p:true,f:()=>{}}]);
+  const ok=()=>modal('','コピーしました','メモなどに貼り付けて保存してください。',[{t:'とじる',p:true,f:()=>{}},{t:'もどる',f:showMenu}]);
   const ng=()=>showExport('コピーできませんでした。下の文字を長押しして、すべて選択してからコピーしてください。');
   try{navigator.clipboard.writeText(txt).then(ok,ng)}catch(e){ng()}
 }
@@ -620,17 +627,21 @@ function showImport(){
   modal('<textarea class="pw code" id="code" rows="5" aria-label="記録の文字"></textarea>','記録を読み込む','書き出した文字を、そのまま全部貼り付けてください。',[
     {t:'読み込む',p:true,f:()=>{
       const v=parseCode($('code').value);
-      if(!v){modal('','読み込めませんでした','書き出した文字を、そのまま全部貼り付けてください。',[{t:'もう一度',p:true,f:showImport},{t:'とじる',f:()=>{}}]);return}
-      modal('','この記録に置き換えますか？',`${look(v).name} Lv.${v.lv}／なかま ${v.stock.length+1}たい。いまの記録は消えます。`,[
-        {t:'置き換える',p:true,f:()=>{
-          S=v;SP=null;pendEvo=null;startRound(S.stage);
-          if(S.age==null)askAge();
-          else if(!needPick())modal('','読み込みました',`${look().name} Lv.${S.lv} から続けられます。`,[{t:'とじる',p:true,f:()=>{}}]);
-        }},
-        {t:'やめる',f:()=>{}}
-      ]);
+      if(!v){modal('','読み込めませんでした','書き出した文字を、そのまま全部貼り付けてください。',[{t:'もう一度',p:true,f:showImport},{t:'もどる',f:showMenu}]);return}
+      const ask=()=>{
+        modal(PWBOX,'この記録に置き換えますか？',`${look(v).name} Lv.${v.lv}／なかま ${v.stock.length+1}たい。いまの記録は消えます。パスワードを入力してください。`,[
+          {t:'置き換える',p:true,f:()=>pwThen(ask,()=>{
+            S=v;SP=null;pendEvo=null;startRound(S.stage);
+            if(S.age==null)askAge();
+            else if(!needPick())modal('','読み込みました',`${look().name} Lv.${S.lv} から続けられます。`,[{t:'とじる',p:true,f:()=>{}}]);
+          })},
+          {t:'もどる',f:showMenu}
+        ]);
+        $('pw').focus();
+      };
+      ask();
     }},
-    {t:'やめる',f:()=>{}}
+    {t:'もどる',f:showMenu}
   ]);
   $('code').focus();
 }
@@ -676,7 +687,8 @@ function showDbg(){
     {t:'検証モードを おわる',f:askEnd}
   ]);
 }
-$('menu').addEventListener('click',()=>{if(busy||SP)return;if(dbgOn)showDbg();else askPw(showMenu)});
+$('menu').addEventListener('click',()=>{if(busy||SP)return;showMenu()});
+$('dbg').addEventListener('click',()=>{if(busy||SP)return;if(dbgOn)showDbg();else askPw(startDbg)});
 $('nak').addEventListener('click',()=>{if(busy||SP)return;showStock()});
 $('hintsw').addEventListener('click',()=>{S.hint=!S.hint;save();renderSw();renderHint()});
 document.addEventListener('keydown',e=>{
