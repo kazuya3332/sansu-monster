@@ -93,6 +93,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .dots i{width:14px;height:14px;border-radius:50%;background:var(--soft)}
 .dots i.o{background:var(--ok)}
 .dots i.x{background:var(--ng)}
+.dots i.r{background:#8e5bd8}
 .dots i.now{box-shadow:0 0 0 3px var(--fire)}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pad button{height:clamp(50px,7.5vh,68px);border:0;border-radius:18px;background:var(--key);color:var(--keyink);font-size:30px;font-weight:800;box-shadow:0 5px 0 #c99a00}
@@ -334,7 +335,8 @@ function renderMon(){
 }
 function renderDots(){
   $('dots').innerHTML=Array.from({length:PER},(_,i)=>{
-    const c=i<R.res.length?(R.res[i]?'o':'x'):(i===R.i?'now':'');
+    // R.res: true=せいかい、2=もういちどで せいかい（むらさき）、false=まちがい
+    const c=i<R.res.length?(R.res[i]===2?'r':R.res[i]?'o':'x'):(i===R.i?'now':'');
     return`<i class="${c}"></i>`;
   }).join('');
 }
@@ -373,7 +375,8 @@ function grp(n,c){
 }
 function renderHint(){
   const h=$('hint'),q=curQ();
-  if(!S.hint||!q){h.hidden=true;h.innerHTML='';return}
+  // もういちど ちょうせん する ときは、ヒントが オフでも だす
+  if(!(S.hint||R.retry&&!SP)||!q){h.hidden=true;h.innerHTML='';return}
   let html=grp(q[0],'a');
   for(let i=1;i<q.length;i+=2)html+=`<span class="hop">${op(q[i])}</span>`+grp(q[i+1],i===1?'b':'c');
   h.innerHTML=html;
@@ -412,10 +415,22 @@ function submit(){
   const q=R.qs[R.i],ok=Number(input)===answer(q),k=qkey(q);
   const m=S.miss[R.stage]||(S.miss[R.stage]=[]);
   const idx=m.findIndex(x=>qkey(x)===k);
-  R.res.push(ok);
+  // 1かいめで まちがえたら、ヒントを だして おなじ もんだいに もういちど（1かいだけ）
+  if(!ok&&!R.retry){
+    R.retry=true;
+    if(idx<0){m.push(q);if(m.length>12)m.shift()}
+    $('qcard').className='qcard ng';
+    $('msg').textContent='おしい！ ヒントを みて もういちど';
+    mood='sad';renderMon();save();
+    setTimeout(()=>{input='';busy=false;mood='normal';$('qcard').className='qcard';renderMon();renderAns();renderHint()},1200);
+    return;
+  }
+  const second=!!R.retry;R.retry=false;
+  R.res.push(ok?(second?2:true):false);
   let text;
   if(ok){
-    if(idx>=0)m.splice(idx,1);
+    // もういちどで せいかいした もんだいは、まちがえた もんだいの きろくに のこす（つぎの ラウンドで また でる）
+    if(idx>=0&&!second)m.splice(idx,1);
     S.total++;
     const up=gain(XP);
     text=pick(['せいかい！','すごい！','やったね！','ばっちり！'])+(up?' レベルアップ！':` けいけんち +${XP}`);
