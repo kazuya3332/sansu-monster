@@ -51,7 +51,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .prob.sp{font-size:clamp(34px,9vw,56px)}
 .nak{border:0;background:var(--card);color:var(--ink);font-size:15px;font-weight:800;min-height:40px;padding:0 12px;border-radius:12px}
 h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
-.reset{border:0;background:none;color:var(--muted);font-size:14px;padding:10px 4px;min-height:44px;text-decoration:underline}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .chip{flex:none;display:flex;align-items:center;gap:6px;border:3px solid transparent;background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);border-radius:999px;padding:6px 12px 6px 6px;font-size:15px;font-weight:800;min-height:44px}
 .chip b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--fire);color:#fff;font-size:14px}
@@ -61,10 +60,11 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .chip svg{width:14px;height:14px}
 .scene{position:relative;border-radius:28px;overflow:hidden;background:var(--sky2);min-height:190px}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%}
-.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:18px;padding:8px 12px}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:18px;padding:8px 12px}
 .hud .nm{font-weight:800;font-size:17px;white-space:nowrap}
 .hud .tag{font-size:13px;background:var(--fire);color:#fff;border-radius:8px;padding:1px 7px;white-space:nowrap}
 .hud .lv{margin-left:auto;font-weight:800;font-size:17px;white-space:nowrap}
+.hud .goal{flex-basis:100%;font-size:13px;line-height:1.3;color:var(--muted);font-weight:800}
 .xp{position:absolute;left:12px;right:12px;bottom:0;transform:translateY(50%);height:8px;border-radius:8px;background:var(--soft);overflow:hidden}
 .xp i{display:block;height:100%;width:0;background:var(--fire);border-radius:8px;transition:width .4s}
 .mon{transform-box:fill-box;transform-origin:50% 100%}
@@ -112,13 +112,14 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .note{font-size:13px;color:var(--muted);text-align:center;margin:0}
 .dbg{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:6px 4px;min-height:32px}
 .pw{width:100%;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--soft);background:var(--soft);color:var(--ink);margin:4px 0 8px}
+.pw.code{font-size:13px;font-family:ui-monospace,Menlo,monospace;word-break:break-all;resize:vertical}
 @media(min-width:680px){.app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:20px}.top,.note{grid-column:1/-1}.scene{min-height:420px}}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="bar"><h1>さんすうモンスター</h1><div class="tools"><button class="sw" id="hintsw" type="button" role="switch" aria-checked="false">ヒント<i></i></button><button class="nak" id="nak" type="button">なかま</button><button class="reset" id="reset" type="button">はじめから</button></div></div>
+    <div class="bar"><h1>さんすうモンスター</h1><div class="tools"><button class="sw" id="hintsw" type="button" role="switch" aria-checked="false">ヒント<i></i></button><button class="nak" id="nak" type="button">なかま</button></div></div>
     <nav class="chips" id="chips" aria-label="ステージ"></nav>
   </header>
 
@@ -140,7 +141,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <g style="fill:var(--grass2)"><use href="#tuft" x="40" y="262"/><use href="#tuft" x="95" y="272"/><use href="#tuft" x="300" y="266"/><use href="#tuft" x="352" y="258"/><use href="#tuft" x="140" y="252"/></g>
       <g id="monG"></g>
     </svg>
-    <div class="hud"><span class="nm" id="nm"></span><span class="tag" id="tag"></span><span class="lv" id="lv"></span><div class="xp"><i id="xpb"></i></div></div>
+    <div class="hud"><span class="nm" id="nm"></span><span class="tag" id="tag"></span><span class="lv" id="lv"></span><span class="goal" id="goal"></span><div class="xp"><i id="xpb"></i></div></div>
   </section>
 
   <section class="play">
@@ -158,7 +159,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="dbg" type="button">検証モード</button></p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -208,8 +209,21 @@ const cur=()=>({lv:S.lv,xp:S.xp,type:S.type,egg:!!S.egg});
 const setCur=o=>{S.lv=o.lv;S.xp=o.xp;S.type=o.type;S.egg=!!o.egg};
 // たまごは 1たいに つき 1かい。Lv.10いじょうで タイプが きまっていれば もらえる
 const canSp=()=>S.lv>=FORMS[2].min&&!!TYPES[S.type]&&!S.egg;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// ラウンドの とちゅうも べつの キーに のこす（よみこみなおしても つづきから）。done は けっか しょりずみ
+const RKEY=KEY+'-round';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));if(R)localStorage.setItem(RKEY,JSON.stringify(R))}catch(e){}}
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v.lv==='number')return Object.assign(fresh(),v)}catch(e){}return null}
+function loadRound(){
+  try{
+    const v=JSON.parse(localStorage.getItem(RKEY)||'null');
+    if(!v||v.done||v.stage!==S.stage||!STAGES[v.stage-1]||v.stage>S.cleared+1)return null;
+    if(!Array.isArray(v.qs)||v.qs.length!==PER||!v.qs.every(q=>Array.isArray(q)&&q.length>=3))return null;
+    if(!Array.isArray(v.res)||v.res.length>PER)return null;
+    v.i=Math.min(v.res.length,PER-1);
+    return v;
+  }catch(e){}
+  return null;
+}
 
 function makeRound(n){
   const st=STAGES[n-1],seen=new Set(),qs=[];
@@ -301,8 +315,17 @@ function renderChips(){
     return`<button type="button" class="chip${s.n===R.stage?' on':''}${lock?' lock':''}" data-s="${s.n}"><b>${lock?LOCK:s.n}</b>${s.name}</button>`;
   }).join('');
 }
+// つぎの すがた（または つぎの レベル）まで あと なんもん せいかいすれば よいか
+function goalText(){
+  const nx=FORMS.find(f=>f.min>S.lv);
+  let x=need(S.lv)-S.xp;
+  if(!nx)return`つぎの レベルまで あと ${Math.ceil(x/XP)}もん`;
+  for(let l=S.lv+1;l<nx.min;l++)x+=need(l);
+  return(form(S.lv).kind==='egg'?'うまれるまで':'しんかまで')+` あと ${Math.ceil(x/XP)}もん`;
+}
 function renderMon(){
   const f=look();
+  $('goal').textContent=goalText();
   $('monG').innerHTML=mon(f.kind,mood,S.lv,S.type);
   $('nm').textContent=f.name;
   const tg=$('tag');tg.textContent=f.tag;tg.style.background=f.bg;
@@ -468,6 +491,7 @@ function finish(){
 }
 function showResult(c,pass,n){
   const t=R.step||STEPS;
+  R.done=true;
   if(pass&&t<STEPS){
     S.step[n]=t+1;save();
     const sp=`<svg viewBox="0 0 240 130" aria-hidden="true">${star(80,true)}${star(160,c>=10)}</svg>`;
@@ -540,28 +564,80 @@ $('chips').addEventListener('click',e=>{
   if(n>S.cleared+1){$('msg').textContent='まえの ステージを クリアすると ひらくよ';return}
   if(n!==R.stage)startRound(n);
 });
-$('reset').addEventListener('click',()=>{
-  if(busy)return;
+function askReset(){
   modal('','はじめから やりなおす？','モンスターも なかまも ステージも さいしょに もどるよ。',[
     {t:'やめる',p:true,f:()=>{}},
     {t:'はじめから にする',f:()=>{S=fresh();SP=null;pendEvo=null;startRound(1);askAge()}}
   ]);
-});
-// 検証モード（おとな よう）：イベントまで いっきに すすめる。パスワードは こどもが まちがって さわらない ためだけの もの
+}
+// おうちの方へ（おとな よう）：きろくの かきだし・よみこみ、はじめから、検証モード。パスワードは こどもが まちがって さわらない ためだけの もの
 const DBG_PW='1234',BAK=KEY+'-backup';let dbgOn=false;
 const bakGet=()=>{try{return JSON.parse(localStorage.getItem(BAK)||'null')}catch(e){return null}};
-function askPw(){
-  modal('<input class="pw" id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="パスワード">','検証モード','パスワードを入力してください。',[
+function askPw(ok){
+  modal('<input class="pw" id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="パスワード">','おうちの方へ','パスワードを入力してください。',[
     {t:'OK',p:true,f:()=>{
-      if($('pw').value===DBG_PW){
-        // はいる まえの きろくを ひかえる（すでに ひかえが あれば うわがき しない）
-        if(!bakGet())try{localStorage.setItem(BAK,JSON.stringify(S))}catch(e){}
-        dbgOn=true;showDbg();
-      }else modal('','パスワードが ちがいます','',[{t:'とじる',p:true,f:()=>{}}]);
+      if($('pw').value===DBG_PW)ok();
+      else modal('','パスワードが ちがいます','',[{t:'とじる',p:true,f:()=>{}}]);
     }},
     {t:'やめる',f:()=>{}}
   ]);
   $('pw').focus();
+}
+function showMenu(){
+  modal('','おうちの方へ','記録の控えをとったり、はじめからに戻したりできます。',[
+    {t:'記録を書き出す',f:showExport},
+    {t:'記録を読み込む',f:showImport},
+    {t:'はじめから やりなおす',f:askReset},
+    {t:'検証モード',f:startDbg},
+    {t:'とじる',p:true,f:()=>{}}
+  ]);
+}
+// かきだす もじは {app, v, S}。S は いまの ほぞんデータ そのもの
+function showExport(msg){
+  const txt=JSON.stringify({app:'sansu-monster',v:1,S});
+  modal('<textarea class="pw code" id="code" rows="5" readonly aria-label="記録の文字"></textarea>','記録を書き出す',msg||'下の文字をコピーして、メモなどに保存してください。「記録を読み込む」に貼り付けると、この記録に戻せます。',[
+    {t:'コピーする',p:true,f:()=>copyCode(txt)},
+    {t:'とじる',f:()=>{}}
+  ]);
+  $('code').value=txt;
+}
+function copyCode(txt){
+  const ok=()=>modal('','コピーしました','メモなどに貼り付けて保存してください。',[{t:'とじる',p:true,f:()=>{}}]);
+  const ng=()=>showExport('コピーできませんでした。下の文字を長押しして、すべて選択してからコピーしてください。');
+  try{navigator.clipboard.writeText(txt).then(ok,ng)}catch(e){ng()}
+}
+function parseCode(t){
+  try{
+    const o=JSON.parse(String(t).trim()),s=o&&o.app==='sansu-monster'?o.S:null;
+    if(!s||typeof s.lv!=='number'||s.lv<1||typeof s.xp!=='number')return null;
+    const v=Object.assign(fresh(),s);
+    if(!Array.isArray(v.stock)||!v.miss||typeof v.miss!=='object')return null;
+    v.stage=Math.max(1,Math.min(Number(v.stage)||1,STAGES.length,(Number(v.cleared)||0)+1));
+    return v;
+  }catch(e){return null}
+}
+function showImport(){
+  modal('<textarea class="pw code" id="code" rows="5" aria-label="記録の文字"></textarea>','記録を読み込む','書き出した文字を、そのまま全部貼り付けてください。',[
+    {t:'読み込む',p:true,f:()=>{
+      const v=parseCode($('code').value);
+      if(!v){modal('','読み込めませんでした','書き出した文字を、そのまま全部貼り付けてください。',[{t:'もう一度',p:true,f:showImport},{t:'とじる',f:()=>{}}]);return}
+      modal('','この記録に置き換えますか？',`${look(v).name} Lv.${v.lv}／なかま ${v.stock.length+1}たい。いまの記録は消えます。`,[
+        {t:'置き換える',p:true,f:()=>{
+          S=v;SP=null;pendEvo=null;startRound(S.stage);
+          if(S.age==null)askAge();
+          else if(!needPick())modal('','読み込みました',`${look().name} Lv.${S.lv} から続けられます。`,[{t:'とじる',p:true,f:()=>{}}]);
+        }},
+        {t:'やめる',f:()=>{}}
+      ]);
+    }},
+    {t:'やめる',f:()=>{}}
+  ]);
+  $('code').focus();
+}
+function startDbg(){
+  // はいる まえの きろくを ひかえる（すでに ひかえが あれば うわがき しない）
+  if(!bakGet())try{localStorage.setItem(BAK,JSON.stringify(S))}catch(e){}
+  dbgOn=true;showDbg();
 }
 function dbgEvo(){const e=pendEvo;pendEvo=null;save();renderMon();if(e)showEvo(e,()=>{})}
 function dbgLevel(){gain(need(S.lv)-S.xp);dbgEvo()}
@@ -600,11 +676,11 @@ function showDbg(){
     {t:'検証モードを おわる',f:askEnd}
   ]);
 }
-$('dbg').addEventListener('click',()=>{if(busy||SP)return;if(dbgOn)showDbg();else askPw()});
+$('menu').addEventListener('click',()=>{if(busy||SP)return;if(dbgOn)showDbg();else askPw(showMenu)});
 $('nak').addEventListener('click',()=>{if(busy||SP)return;showStock()});
 $('hintsw').addEventListener('click',()=>{S.hint=!S.hint;save();renderSw();renderHint()});
 document.addEventListener('keydown',e=>{
-  if(!$('modal').hidden){if(e.key==='Enter'&&onPrimary&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();onPrimary()}return}
+  if(!$('modal').hidden){if(e.key==='Enter'&&onPrimary&&!['BUTTON','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();onPrimary()}return}
   if(/^[0-9]$/.test(e.key))press(e.key);
   else if(e.key==='Backspace'){e.preventDefault();press('del')}
   else if(e.key==='Enter'){e.preventDefault();press('ok')}
@@ -612,10 +688,14 @@ document.addEventListener('keydown',e=>{
 
 function start(d){
   S=(d&&d.S&&typeof d.S.lv==='number')?Object.assign(fresh(),d.S):(load()||fresh());
-  R=(d&&d.R&&Array.isArray(d.R.qs)&&d.R.i<PER)?d.R:makeRound(S.stage);
+  R=(d&&d.R&&Array.isArray(d.R.qs)&&d.R.i<PER)?d.R:(loadRound()||makeRound(S.stage));
+  // 10もん こたえおわって けっかを みる まえに とじた ときは、けっかから
+  const resume=()=>{if(R.res.length>=PER){busy=true;finish()}};
+  if(R.res.length>0&&R.res.length<PER){$('msg').textContent='つづきから はじめるよ';$('msg').dataset.keep='1'}
   renderAll();
   if(S.age==null)askAge();
-  else if(needPick())pickType(()=>{});
+  else if(needPick())pickType(resume);
+  else resume();
 }
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S,R}));
