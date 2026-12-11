@@ -77,7 +77,21 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 @keyframes hop{0%,40%,80%,100%{transform:none}20%{transform:translateY(-16px)}60%{transform:translateY(-9px)}}
 @keyframes wig{0%,100%{transform:none}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
 @keyframes sq{0%,100%{transform:none}25%{transform:scale(1.18,.78)}55%{transform:scale(.9,1.14)}80%{transform:scale(1.04,.97)}}
-@media(prefers-reduced-motion:reduce){.jump .mon,.t-hop .mon,.t-wig .mon,.t-sq .mon{animation:none}.xp i,.sw i,.sw i::after{transition:none}}
+#glow{opacity:0;transform-box:fill-box;transform-origin:center}
+.lvup #glow{animation:glow 1s ease-out}
+@keyframes glow{0%{opacity:.85;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}
+#fx path{opacity:0;transform-box:fill-box;transform-origin:center}
+.joy #fx path,.lvup #fx path{animation:spark .9s ease-out}
+#fx path:nth-child(2){animation-delay:.08s}#fx path:nth-child(3){animation-delay:.16s}#fx path:nth-child(4){animation-delay:.12s}#fx path:nth-child(5){animation-delay:.04s}
+@keyframes spark{0%{opacity:0;transform:scale(.2) rotate(0)}40%{opacity:1;transform:scale(1.2) rotate(30deg)}100%{opacity:0;transform:scale(.8) rotate(70deg)}}
+.joy .mon{animation:joy .9s ease-out}
+@keyframes joy{0%,100%{transform:none}15%{transform:scale(1.1,.85)}35%{transform:translateY(-30px) rotate(-8deg)}50%{transform:scale(1.08,.92)}70%{transform:translateY(-20px) rotate(8deg)}85%{transform:scale(1.04,.96)}}
+.say{position:absolute;left:12px;bottom:32%;max-width:46%;background:#fff;color:#1b2838;border-radius:16px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.3;white-space:pre-line;box-shadow:0 3px 0 rgba(0,0,0,.15);pointer-events:none;z-index:1}
+.say::after{content:"";position:absolute;right:-11px;bottom:12px;border-style:solid;border-width:8px 0 8px 12px;border-color:transparent transparent transparent #fff}
+.say[hidden]{display:none}
+.say.pop{animation:pop .25s ease-out}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.joy .mon,.say.pop,.jump .mon,.t-hop .mon,.t-wig .mon,.t-sq .mon{animation:none}.xp i,.sw i,.sw i::after{transition:none}}
 .play{display:grid;gap:12px;align-content:start}
 .qcard{background:var(--card);border-radius:24px;padding:14px 16px;text-align:center;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.1)}
 .qcard.ok{border-color:var(--ok)}
@@ -140,9 +154,11 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <path d="M-20 255 C80 232 160 238 200 240 C260 236 330 228 430 248 L430 300 L-20 300Z" style="fill:var(--grass)"/>
       <path d="M-20 275 C100 262 300 262 430 276 L430 300 L-20 300Z" style="fill:var(--grass2)" opacity=".6"/>
       <g style="fill:var(--grass2)"><use href="#tuft" x="40" y="262"/><use href="#tuft" x="95" y="272"/><use href="#tuft" x="300" y="266"/><use href="#tuft" x="352" y="258"/><use href="#tuft" x="140" y="252"/></g>
+      <circle id="glow" cx="200" cy="205" r="95" fill="#fff"/>
       <g id="monG"></g>
+      <g id="fx" fill="#ffd23f" stroke="#e0a400" stroke-width="2" stroke-linejoin="round"><path d="M120 150l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><path d="M285 120l4 9 10 1-7 6 2 10-9-5-9 5 2-10-7-6 10-1z"/><path d="M300 215l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z"/><path d="M110 225l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/><path d="M200 95l4 9 10 1-7 6 2 10-9-5-9 5 2-10-7-6 10-1z"/></g>
     </svg>
-    <div class="hud"><span class="nm" id="nm"></span><span class="tag" id="tag"></span><span class="lv" id="lv"></span><span class="goal" id="goal"></span><div class="xp"><i id="xpb"></i></div></div>
+    <div class="say" id="say" aria-live="polite" hidden></div><div class="hud"><span class="nm" id="nm"></span><span class="tag" id="tag"></span><span class="lv" id="lv"></span><span class="goal" id="goal"></span><div class="xp"><i id="xpb"></i></div></div>
   </section>
 
   <section class="play">
@@ -182,7 +198,8 @@ const STAGES=[
   {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:t=>{const u=r(0,[2,4,8][t-1]);return[10+u,'-',r(u+1,t===1?5:9)]}}
 ];
 const STEPS=3;
-const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'}];
+const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'コモコ',kind:'small',tag:'むぞくせい',bg:'#9d88d8'},{min:8,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'}];
+const SMALL=FORMS[1],BABY=FORMS[2],ADULT=FORMS[3];
 // Lv.10で えらぶ 3タイプ（さいしょの 1たいだけ、たまご→むぞくせい→えらんだ タイプ）
 const TYPES={
   fire:{tag:'ほのお',name:'ホムラドン',baby:'ヒノコ',bg:'#ff6a2a',c:'#ff8a2a',d:'#d4561a',belly:'#ffe6b8',line:'#f0c98a',brow:'#7a2a10'},
@@ -197,11 +214,11 @@ const young=()=>S.age!=null&&S.age<=6;
 const stepOf=n=>(!young()||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
 const need=lv=>20+lv*5;
 const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
-const needPick=()=>S.lv>=FORMS[2].min&&!TYPES[S.type];
+const needPick=()=>S.lv>=ADULT.min&&!TYPES[S.type];
 const look=(o=S)=>{
   const k=form(o.lv).kind,P=TYPES[o.type];
-  if(!P)return k==='egg'?FORMS[0]:FORMS[1];
-  return{kind:k,name:k==='egg'?P.tag+'の たまご':k==='baby'?P.baby:P.name,tag:P.tag,bg:P.bg};
+  if(!P)return k==='adult'?BABY:form(o.lv);
+  return{kind:k,name:k==='egg'?P.tag+'の たまご':k==='small'?'ちび'+P.baby:k==='baby'?P.baby:P.name,tag:P.tag,bg:P.bg};
 };
 const qkey=q=>q.join('');
 const answer=q=>{let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:v-q[i+1];return v};
@@ -209,7 +226,7 @@ const answer=q=>{let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:v-
 const cur=()=>({lv:S.lv,xp:S.xp,type:S.type,egg:!!S.egg});
 const setCur=o=>{S.lv=o.lv;S.xp=o.xp;S.type=o.type;S.egg=!!o.egg};
 // たまごは 1たいに つき 1かい。Lv.10いじょうで タイプが きまっていれば もらえる
-const canSp=()=>S.lv>=FORMS[2].min&&!!TYPES[S.type]&&!S.egg;
+const canSp=()=>S.lv>=ADULT.min&&!!TYPES[S.type]&&!S.egg;
 // ラウンドの とちゅうも べつの キーに のこす（よみこみなおしても つづきから）。done は けっか しょりずみ
 const RKEY=KEY+'-round';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));if(R)localStorage.setItem(RKEY,JSON.stringify(R))}catch(e){}}
@@ -260,13 +277,23 @@ function mon(kind,m,lv,type){
 <ellipse cx="181" cy="166" rx="8" ry="16" fill="#fff" opacity=".8" transform="rotate(-20 181 166)"/>
 ${lv>=3?`<path d="M176 196l8-10 6 9 8-11 7 10" ${crack}/>`:''}${lv>=4?`<path d="M204 230l7-8 6 7 9-9" ${crack}/>`:''}</g>`;
   }
+  // コモコ：むらさきの まるに めと くちだけ。Lv.6で ほっぺ、Lv.7で あし。レベルごとに すこし おおきく なる
+  if(kind==='small'){
+    const T=TYPES[type],c=T?T.c:'#b9a3ee',d=T?T.d:'#9d88d8',k=lv-SMALL.min,rr=36+k*5,cy=(k>=2?250:258)-rr;
+    const feet=k>=2?`<ellipse cx="${200-rr*.42}" cy="254" rx="12" ry="7" fill="${d}"/><ellipse cx="${200+rr*.42}" cy="254" rx="12" ry="7" fill="${d}"/>`:'';
+    const cheek=k>=1?`<ellipse cx="${200-rr*.62}" cy="${cy+rr*.16}" rx="7" ry="4.5" fill="#ff5f7e" opacity=".55"/><ellipse cx="${200+rr*.62}" cy="${cy+rr*.16}" rx="7" ry="4.5" fill="#ff5f7e" opacity=".55"/>`:'';
+    return sh(rr+8)+`<g class="mon">${feet}<circle cx="200" cy="${cy}" r="${rr}" fill="${c}"/>
+${eyes([200-rr*.32,200+rr*.32],cy-rr*.1,6,m)}${cheek}${mouth(200,cy+rr*.2,6,m)}</g>`;
+  }
   if(kind==='baby'){
     const T=TYPES[type],c=T?T.c:'#cbbaf2',d=T?T.d:'#9d88d8',belly=T?T.belly:'#fff7ea';
     const top=type==='fire'?flame(200,172,26,58)
       :type==='water'?`<path d="M200 128C211 146 215 154 215 160A15 15 0 0 1 185 160C185 154 189 146 200 128Z" fill="#8fd0ff"/>`
       :type==='wood'?`<path d="M200 170V152" stroke="#7a5428" stroke-width="4" stroke-linecap="round"/><path d="M200 154C190 140 176 142 172 146C178 158 192 160 200 154Z" fill="#4fae46"/><path d="M200 152C206 136 222 134 228 138C224 152 210 158 200 152Z" fill="#8bd46e"/>`
       :`<path d="M197 172C189 156 197 141 211 145C222 149 218 162 207 160" fill="none" stroke="${d}" stroke-width="6" stroke-linecap="round"/>`;
-    return sh(54)+`<g class="mon">${top}
+    // Lv.9で ちいさな てが はえる
+    const hands=lv>=BABY.min+1?`<ellipse cx="146" cy="222" rx="9" ry="14" fill="${d}" transform="rotate(30 146 222)"/><ellipse cx="254" cy="222" rx="9" ry="14" fill="${d}" transform="rotate(-30 254 222)"/>`:'';
+    return sh(54)+`<g class="mon">${top}${hands}
 <ellipse cx="180" cy="254" rx="15" ry="8" fill="${d}"/><ellipse cx="220" cy="254" rx="15" ry="8" fill="${d}"/>
 <clipPath id="cb"><ellipse cx="200" cy="214" rx="56" ry="46"/></clipPath>
 <ellipse cx="200" cy="214" rx="56" ry="46" fill="${c}"/>
@@ -393,6 +420,17 @@ function askAge(){
 function jump(){
   const sc=$('scene');sc.classList.remove('jump');void sc.offsetWidth;sc.classList.add('jump');
 }
+// れんぞく せいかい と レベルアップの えんしゅつ（ふきだし・ひかり・きらきら）
+const CHAIN={3:'3もん れんぞく せいかい！',5:'5もん れんぞく！ すごい！',7:'7もん れんぞく！ とまらない！',10:'10もん ぜんぶ せいかい！'};
+let sayT=0;
+function say(t){
+  const s=$('say');s.textContent=t;s.hidden=false;s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');
+  clearTimeout(sayT);sayT=setTimeout(()=>{s.hidden=true},1800);
+}
+function fx(c){
+  const sc=$('scene');sc.classList.remove(c);void sc.offsetWidth;sc.classList.add(c);
+  setTimeout(()=>sc.classList.remove(c),950);
+}
 function gain(x){
   let up=false;S.xp+=x;
   while(S.xp>=need(S.lv)){
@@ -411,13 +449,14 @@ function press(k){
 function submit(){
   if(busy||input==='')return;
   busy=true;
+  clearTimeout(sayT);$('say').hidden=true;
   if(SP){spSubmit();return}
   const q=R.qs[R.i],ok=Number(input)===answer(q),k=qkey(q);
   const m=S.miss[R.stage]||(S.miss[R.stage]=[]);
   const idx=m.findIndex(x=>qkey(x)===k);
   // 1かいめで まちがえたら、ヒントを だして おなじ もんだいに もういちど（1かいだけ）
   if(!ok&&!R.retry){
-    R.retry=true;
+    R.retry=true;R.combo=0;
     if(idx<0){m.push(q);if(m.length>12)m.shift()}
     $('qcard').className='qcard ng';
     $('msg').textContent='おしい！ ヒントを みて もういちど';
@@ -427,12 +466,13 @@ function submit(){
   }
   const second=!!R.retry;R.retry=false;
   R.res.push(ok?(second?2:true):false);
-  let text;
+  R.combo=ok&&!second?(R.combo||0)+1:0;
+  let text,up=false;
   if(ok){
     // もういちどで せいかいした もんだいは、まちがえた もんだいの きろくに のこす（つぎの ラウンドで また でる）
     if(idx>=0&&!second)m.splice(idx,1);
     S.total++;
-    const up=gain(XP);
+    up=gain(XP);
     text=pick(['せいかい！','すごい！','やったね！','ばっちり！'])+(up?' レベルアップ！':` けいけんち +${XP}`);
     mood='happy';
   }else{
@@ -443,6 +483,10 @@ function submit(){
   $('qcard').className='qcard '+(ok?'ok':'ng');
   $('msg').textContent=text;
   renderMon();if(ok)jump();
+  const ch=ok&&CHAIN[R.combo];
+  if(ch||up)say([ch,up&&`Lv.${S.lv}に なったよ！`].filter(Boolean).join('\n'));
+  if(ch)fx('joy');
+  if(up)fx('lvup');
   renderDots();save();
   setTimeout(next,ok?1000:2000);
 }
@@ -538,11 +582,11 @@ function showEvo(e,then){
   modal(pic,t,p,[{t:'やったね！',p:true,f:then}]);
 }
 function pickType(then){
-  const from=FORMS[1].name;
+  const from=BABY.name;
   modal('',`${from}が しんかするよ！`,'どの モンスターに する？',Object.keys(TYPES).map(k=>({
     h:`<svg viewBox="110 80 220 195" aria-hidden="true">${mon('adult','happy',S.lv,k)}</svg>${TYPES[k].tag}`,
     a:`${TYPES[k].tag}の ${TYPES[k].name}`,
-    f:()=>{S.type=k;save();renderMon();showEvo({b:FORMS[1],a:FORMS[2]},then)}
+    f:()=>{S.type=k;save();renderMon();showEvo({b:BABY,a:ADULT},then)}
   })),'pick');
 }
 function modal(pic,t,p,btns,cls){
@@ -669,7 +713,7 @@ function dbgEvo(){const e=pendEvo;pendEvo=null;save();renderMon();if(e)showEvo(e
 function dbgLevel(){gain(need(S.lv)-S.xp);dbgEvo()}
 function dbgForm(){
   const nx=FORMS.find(f=>f.min>S.lv);
-  if(!nx){modal('','これいじょう しんか しません',`いまは Lv.${S.lv}。しんかは Lv.${FORMS[2].min}が さいご です。`,[{t:'とじる',p:true,f:()=>{}}]);return}
+  if(!nx){modal('','これいじょう しんか しません',`いまは Lv.${S.lv}。しんかは Lv.${ADULT.min}が さいご です。`,[{t:'とじる',p:true,f:()=>{}}]);return}
   while(S.lv<nx.min)gain(need(S.lv)-S.xp);
   dbgEvo();
 }
