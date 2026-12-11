@@ -45,6 +45,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .mbtns.pick button{padding:6px 4px 10px;font-size:15px;letter-spacing:-.03em}
 .mbtns.pick svg{width:100%;height:auto;margin:0}
 .mbtns.pick button small{display:block;font-size:13px;color:var(--muted)}
+.sil *{fill:#3b3450!important;stroke:#3b3450!important;opacity:1!important}
 .mbtns.pick button.now{box-shadow:0 0 0 3px var(--fire) inset}
 .mbtns.pick button.pri{grid-column:1/-1}
 .mbox{max-height:calc(100dvh - 32px);overflow-y:auto}
@@ -128,6 +129,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .dbg{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:6px 4px;min-height:32px}
 .pw{width:100%;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--soft);background:var(--soft);color:var(--ink);margin:4px 0 8px}
 .pw.code{font-size:13px;font-family:ui-monospace,Menlo,monospace;word-break:break-all;resize:vertical}
+@media(max-width:679px){.say{bottom:14%;font-size:14px;padding:6px 10px}}
 @media(min-width:680px){.app{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:20px}.top,.note{grid-column:1/-1}.scene{min-height:420px}}
 </style>
 </head>
@@ -176,7 +178,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で ほのお・みず・き から えらべます。Lv.10からは クリアすると スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.20で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -198,18 +200,20 @@ const STAGES=[
   {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:t=>{const u=r(0,[2,4,8][t-1]);return[10+u,'-',r(u+1,t===1?5:9)]}}
 ];
 const STEPS=3;
-const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'コモコ',kind:'small',tag:'むぞくせい',bg:'#9d88d8'},{min:8,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'}];
-const SMALL=FORMS[1],BABY=FORMS[2],ADULT=FORMS[3];
-// Lv.10で えらぶ 3タイプ（さいしょの 1たいだけ、たまご→むぞくせい→えらんだ タイプ）
+const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'コモコ',kind:'small',tag:'むぞくせい',bg:'#9d88d8'},{min:8,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'},{min:20,kind:'adult2'}];
+const SMALL=FORMS[1],BABY=FORMS[2],ADULT=FORMS[3],LAST=FORMS[FORMS.length-1];
+// Lv.10で えらぶ 5タイプ（たまご→むぞくせい→えらんだ タイプ。Lv.20で name2 に しんか）。baby は むかしの タイプつき たまご よう
 const TYPES={
-  fire:{tag:'ほのお',name:'ホムラドン',baby:'ヒノコ',bg:'#ff6a2a',c:'#ff8a2a',d:'#d4561a',belly:'#ffe6b8',line:'#f0c98a',brow:'#7a2a10'},
-  water:{tag:'みず',name:'ナミドン',baby:'ポチャ',bg:'#2f8be6',c:'#5aaef2',d:'#2a74c4',belly:'#e2f3ff',line:'#a9d4f5',brow:'#123e6b'},
-  wood:{tag:'き',name:'モリドン',baby:'メブキ',bg:'#3aa04a',c:'#72c45e',d:'#3f8f3a',belly:'#f3f7cc',line:'#d2de98',brow:'#24501c'}
+  fire:{tag:'ほのお',name:'ホムラドン',name2:'エンリュウ',baby:'ヒノコ',bg:'#ff6a2a',c:'#ff8a2a',d:'#d4561a',belly:'#ffe6b8',line:'#f0c98a',brow:'#7a2a10'},
+  water:{tag:'みず',name:'ナミドン',name2:'ウズヒレ',baby:'ポチャ',bg:'#2f8be6',c:'#5aaef2',d:'#2a74c4',belly:'#e2f3ff',line:'#a9d4f5',brow:'#123e6b'},
+  wood:{tag:'き',name:'モリドン',name2:'ハッパワニ',baby:'メブキ',bg:'#3aa04a',c:'#72c45e',d:'#3f8f3a',belly:'#f3f7cc',line:'#d2de98',brow:'#24501c'},
+  elec:{tag:'でんき',name:'ビリドン',name2:'イカヅチドリ',baby:'ピリコ',bg:'#c99400',c:'#ffd84a',d:'#d9a300',belly:'#fff6c8',line:'#f0d47a',brow:'#6b4a00'},
+  steel:{tag:'はがね',name:'ハガドン',name2:'ハガネカブト',baby:'カチコ',bg:'#6f7f95',c:'#b4bfcc',d:'#76849a',belly:'#eef2f6',line:'#ccd5df',brow:'#2a3442'}
 };
 const LOCK='<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="2" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 let SP=null,S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
 
-const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null,egg:false,stock:[]});
+const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null,egg:false,stock:[],spc:0});
 const young=()=>S.age!=null&&S.age<=6;
 const stepOf=n=>(!young()||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
 const need=lv=>20+lv*5;
@@ -218,15 +222,19 @@ const needPick=()=>S.lv>=ADULT.min&&!TYPES[S.type];
 const look=(o=S)=>{
   const k=form(o.lv).kind,P=TYPES[o.type];
   if(!P)return k==='adult'?BABY:form(o.lv);
-  return{kind:k,name:k==='egg'?P.tag+'の たまご':k==='small'?'ちび'+P.baby:k==='baby'?P.baby:P.name,tag:P.tag,bg:P.bg};
+  return{kind:k,name:k==='egg'?P.tag+'の たまご':k==='small'?'ちび'+P.baby:k==='baby'?P.baby:k==='adult2'?P.name2:P.name,tag:P.tag,bg:P.bg};
 };
 const qkey=q=>q.join('');
 const answer=q=>{let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:v-q[i+1];return v};
 // いま そだてている 1たいは S.lv/xp/type/egg、ほかの なかまは S.stock に いれる
 const cur=()=>({lv:S.lv,xp:S.xp,type:S.type,egg:!!S.egg});
 const setCur=o=>{S.lv=o.lv;S.xp=o.xp;S.type=o.type;S.egg=!!o.egg};
-// たまごは 1たいに つき 1かい。Lv.10いじょうで タイプが きまっていれば もらえる
-const canSp=()=>S.lv>=ADULT.min&&!!TYPES[S.type]&&!S.egg;
+// たまご：Lv.10いじょうの こで SPN もん せいかいする ごとに、ラウンドの おわりに スペシャルもんだい（S.spc で かぞえる）
+const SPN=30;
+const grown=()=>S.lv>=ADULT.min&&!!TYPES[S.type];
+const canSp=()=>grown()&&(S.spc||0)>=SPN;
+// てに いれた タイプ（いま そだてている こと なかま）。まだの タイプは えらぶ ときに ??? と シルエット
+const owned=()=>new Set([S.type,...S.stock.map(o=>o.type)].filter(k=>TYPES[k]));
 // ラウンドの とちゅうも べつの キーに のこす（よみこみなおしても つづきから）。done は けっか しょりずみ
 const RKEY=KEY+'-round';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));if(R)localStorage.setItem(RKEY,JSON.stringify(R))}catch(e){}}
@@ -303,10 +311,27 @@ ${eyes([200-rr*.32,200+rr*.32],cy-rr*.1,6,m)}${cheek}${mouth(200,cy+rr*.2,6,m)}<
 ${eyes([182,218],205,7,m)}<ellipse cx="166" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/><ellipse cx="234" cy="220" rx="8" ry="5" fill="#ff5f7e" opacity=".55"/>
 ${mouth(200,221,8,m)}</g>`;
   }
-  return sh(74)+adult(TYPES[type]?type:'fire',m);
+  const t=TYPES[type]?type:'fire';
+  if(kind==='adult2')return sh(84)+adult2(t,m);
+  return sh(74)+adult(t,m,lv);
 }
+// Lv.11〜19：すこしずつ おおきく なり、Lv.12 もよう → Lv.14・16 しんかけい2の まえぶれ（b=うしろ、f=まえ）→ Lv.18 つめ
+const leaf=(x,y,r,c)=>`<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0C-9-10-8-24 0-32C8-24 9-10 0 0Z" fill="${c}"/>`;
+const mirror=g=>`<g transform="matrix(-1 0 0 1 400 0)">${g}</g>`;
+const GROW={
+  fire:[{b:`<path d="M152 180L110 136L118 168L104 172L144 202Z" fill="#d4561a"/>`+mirror(`<path d="M152 180L110 136L118 168L104 172L144 202Z" fill="#d4561a"/>`)},
+        {f:`<path d="M154 162L128 136L162 150Z" fill="#ffe6b8"/><path d="M246 162L272 136L238 150Z" fill="#ffe6b8"/>`}],
+  water:[{f:`<path d="M138 204C114 200 102 212 100 222C116 228 130 226 142 220Z" fill="#8fd0ff"/>`+mirror(`<path d="M138 204C114 200 102 212 100 222C116 228 130 226 142 220Z" fill="#8fd0ff"/>`)},
+         {f:`<path d="M142 222q7-8 14 0M148 238q7-8 14 0M244 222q7-8 14 0M238 238q7-8 14 0" fill="none" stroke="#2a74c4" stroke-width="3" stroke-linecap="round"/>`}],
+  wood:[{b:leaf(156,160,-40,'#4fae46')+leaf(178,146,-15,'#8bd46e')+leaf(222,146,15,'#8bd46e')+leaf(244,160,40,'#4fae46')},
+        {f:leaf(276,236,60,'#4fae46')+leaf(298,226,70,'#8bd46e')}],
+  elec:[{f:`<path d="M128 200l-18 4 12 6-14 8 18-2-6 10 18-14z" fill="#d9a300"/>`+mirror(`<path d="M128 200l-18 4 12 6-14 8 18-2-6 10 18-14z" fill="#d9a300"/>`)},
+        {f:`<path d="M196 146L190 112L202 124L204 98L214 132L206 128L208 146Z" fill="#fff36b" stroke="#d9a300" stroke-width="2" stroke-linejoin="round"/>`}],
+  steel:[{f:`<path d="M140 180C146 164 164 160 172 170C164 178 152 186 144 196Z" fill="#76849a"/>`+mirror(`<path d="M140 180C146 164 164 160 172 170C164 178 152 186 144 196Z" fill="#76849a"/>`)},
+         {f:`<path d="M194 152C190 134 196 118 210 110C204 124 206 138 208 152Z" fill="#76849a"/>`}]
+};
 // しんかご：からだは きょうつうで、あたま・しっぽの かざりだけ タイプで かえる
-function adult(t,m){
+function adult(t,m,lv){
   const P=TYPES[t],id='ca'+t;
   const tailBody=`<path d="M252 226C284 226 298 206 294 184C308 200 314 226 298 242C284 254 262 252 250 246Z" fill="${P.c}"/>`;
   let tail,head;
@@ -318,14 +343,24 @@ function adult(t,m){
     head=`<path d="M168 150C176 112 216 100 240 116C224 122 214 136 216 150Z" fill="#8fd0ff"/>
 <path d="M232 84C242 100 246 108 246 114A14 14 0 0 1 218 114C218 108 222 100 232 84Z" fill="#8fd0ff"/>
 <circle cx="268" cy="128" r="7" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/><circle cx="282" cy="108" r="4" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>`;
+  }else if(t==='elec'){
+    tail=tailBody+`<path d="M292 194l16-30-2 17 15-5-18 32 3-15z" fill="#fff36b" stroke="${P.d}" stroke-width="2" stroke-linejoin="round"/>`;
+    head=`<path d="M186 146C182 128 172 116 160 110M214 146C218 128 228 116 240 110" fill="none" stroke="${P.d}" stroke-width="5" stroke-linecap="round"/><circle cx="158" cy="108" r="10" fill="#fff36b" stroke="${P.d}" stroke-width="3"/><circle cx="242" cy="108" r="10" fill="#fff36b" stroke="${P.d}" stroke-width="3"/>`;
+  }else if(t==='steel'){
+    tail=tailBody+`<path d="M266 228l8-15 7 15zM283 220l8-16 7 16zM296 206l9-15 5 17z" fill="${P.d}"/>`;
+    head=`<path d="M160 156C164 116 236 116 240 156C224 144 176 144 160 156Z" fill="${P.d}"/><circle cx="178" cy="138" r="4" fill="${P.belly}"/><circle cx="200" cy="132" r="4" fill="${P.belly}"/><circle cx="222" cy="138" r="4" fill="${P.belly}"/>`;
   }else{
     tail=tailBody+`<path d="M294 186C306 162 330 162 338 168C330 190 310 196 294 186Z" fill="${P.d}"/>`;
     head=`<path d="M200 146C200 130 203 122 207 114" fill="none" stroke="#7a5428" stroke-width="5" stroke-linecap="round"/>
 <path d="M205 118C190 96 166 98 160 104C170 124 192 128 205 118Z" fill="#4fae46"/><path d="M207 116C216 92 240 88 248 92C242 114 222 122 207 116Z" fill="#8bd46e"/>
 <circle cx="150" cy="150" r="9" fill="#ff8fb1"/><circle cx="150" cy="150" r="4" fill="#ffe066"/>`;
   }
-  return`<g class="mon">${tail}${head}
-<ellipse cx="172" cy="256" rx="20" ry="10" fill="${P.d}"/><ellipse cx="228" cy="256" rx="20" ry="10" fill="${P.d}"/>
+  const k=Math.min((lv||ADULT.min)-ADULT.min,9),G=GROW[t],part=(i,w)=>k>=4+i*2&&G[i][w]||'';
+  const spots=k>=2?`<ellipse cx="158" cy="190" rx="7" ry="5" fill="${P.d}" opacity=".6"/><ellipse cx="244" cy="182" rx="6" ry="4" fill="${P.d}" opacity=".6"/><ellipse cx="252" cy="200" rx="5" ry="3.5" fill="${P.d}" opacity=".6"/>`:'';
+  const claws=k>=8?`<path d="M158 262l3-7 3 7zM168 264l3-7 3 7zM226 264l3-7 3 7zM236 262l3-7 3 7z" fill="#fff"/>`:'';
+  const sc=1+k*.012;
+  return`<g transform="translate(200 262) scale(${sc}) translate(-200 -262)"><g class="mon">${part(0,'b')}${part(1,'b')}${tail}${head}
+<ellipse cx="172" cy="256" rx="20" ry="10" fill="${P.d}"/><ellipse cx="228" cy="256" rx="20" ry="10" fill="${P.d}"/>${claws}
 <clipPath id="${id}"><ellipse cx="200" cy="200" rx="68" ry="60"/></clipPath>
 <ellipse cx="200" cy="200" rx="68" ry="60" fill="${P.c}"/>
 <ellipse cx="232" cy="214" rx="60" ry="60" fill="${P.d}" opacity=".35" clip-path="url(#${id})"/>
@@ -334,7 +369,60 @@ function adult(t,m){
 <ellipse cx="136" cy="214" rx="12" ry="20" fill="${P.c}" transform="rotate(25 136 214)"/><ellipse cx="264" cy="214" rx="12" ry="20" fill="${P.d}" transform="rotate(-25 264 214)"/>
 <ellipse cx="170" cy="168" rx="16" ry="8" fill="#fff" opacity=".4" transform="rotate(-25 170 168)"/>
 <path d="M166 172l20 5M234 172l-20 5" stroke="${P.brow}" stroke-width="4" stroke-linecap="round"/>
-${eyes([178,222],188,8,m)}${mouth(200,206,10,m)}<path d="M206 206l3 7 3-7z" fill="#fff"/></g>`;
+${spots}${eyes([178,222],188,8,m)}${mouth(200,206,10,m)}<path d="M206 206l3 7 3-7z" fill="#fff"/>${part(0,'f')}${part(1,'f')}</g></g>`;
+}
+// しんかけい2（Lv.20）：ほのお=ドラゴン、みず=さかな、き=ワニ、でんき=とり、はがね=カブトムシ
+function adult2(t,m){
+  const P=TYPES[t],id='cz'+t,body=(cx,cy,rx,ry)=>`<clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${P.c}"/><ellipse cx="${cx+rx*.45}" cy="${cy+ry*.2}" rx="${rx*.9}" ry="${ry}" fill="${P.d}" opacity=".35" clip-path="url(#${id})"/>`;
+  const brow=(y)=>`<path d="M166 ${y}l20 5M234 ${y}l-20 5" stroke="${P.brow}" stroke-width="4" stroke-linecap="round"/>`;
+  let g;
+  if(t==='fire'){
+    const wing=`<path d="M166 176C140 128 118 104 104 96C112 122 108 140 118 150C108 158 106 170 116 178C110 190 120 198 134 196C146 196 156 192 166 198Z" fill="${P.d}"/><path d="M160 180L116 112M150 186L114 152M146 194L122 184" stroke="${P.c}" stroke-width="3" stroke-linecap="round" opacity=".7"/>`;
+    g=wing+mirror(wing)+`<path d="M244 236C280 240 300 222 304 196C316 214 316 240 296 256C280 266 256 262 240 254Z" fill="${P.c}"/>${flame(306,198,15,38)}
+<ellipse cx="170" cy="256" rx="22" ry="11" fill="${P.d}"/><ellipse cx="230" cy="256" rx="22" ry="11" fill="${P.d}"/><path d="M154 264l3-8 3 8zM164 266l3-8 3 8zM230 266l3-8 3 8zM240 264l3-8 3 8z" fill="#fff"/>
+${body(200,216,60,46)}<ellipse cx="200" cy="230" rx="34" ry="28" fill="${P.belly}"/><path d="M178 218h44M174 232h52M180 246h40" stroke="${P.line}" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="144" cy="214" rx="12" ry="18" fill="${P.c}" transform="rotate(25 144 214)"/><ellipse cx="256" cy="214" rx="12" ry="18" fill="${P.d}" transform="rotate(-25 256 214)"/>
+<path d="M168 128C152 108 150 96 156 86C162 102 172 110 184 118Z" fill="${P.belly}"/><path d="M232 128C248 108 250 96 244 86C238 102 228 110 216 118Z" fill="${P.belly}"/>${flame(200,120,14,30)}
+<ellipse cx="200" cy="152" rx="46" ry="36" fill="${P.c}"/><ellipse cx="200" cy="172" rx="28" ry="16" fill="${P.belly}"/><ellipse cx="192" cy="166" rx="3" ry="2" fill="${P.brow}"/><ellipse cx="208" cy="166" rx="3" ry="2" fill="${P.brow}"/>
+${brow(132)}${eyes([180,220],146,7,m)}${mouth(200,176,9,m)}`;
+  }else if(t==='water'){
+    const fin=`<path d="M140 210C114 204 100 216 96 228C114 234 130 232 144 226Z" fill="#8fd0ff"/>`;
+    g=`<path d="M246 214C270 198 290 176 318 168C306 196 306 222 320 252C292 244 270 232 246 230Z" fill="${P.d}"/>
+<path d="M156 160C164 108 218 90 252 104C236 114 228 132 234 156Z" fill="#8fd0ff"/><path d="M178 146L196 108M198 140L216 100M218 144L234 108" stroke="#5aaef2" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="176" cy="258" rx="16" ry="8" fill="${P.d}"/><ellipse cx="224" cy="258" rx="16" ry="8" fill="${P.d}"/>
+${body(200,204,68,60)}<ellipse cx="200" cy="228" rx="40" ry="30" fill="${P.belly}"/>
+<path d="M150 192q8-9 16 0M164 178q8-9 16 0M220 178q8-9 16 0M234 192q8-9 16 0M186 166q7-8 14 0M200 166q7-8 14 0" fill="none" stroke="${P.d}" stroke-width="3" stroke-linecap="round"/>
+<path d="M154 200q-9 14 0 28M246 200q9 14 0 28" fill="none" stroke="${P.d}" stroke-width="3" stroke-linecap="round"/>
+${fin}${mirror(fin)}<circle cx="276" cy="122" r="8" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/><circle cx="292" cy="100" r="5" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+${eyes([176,224],196,9,m)}${mouth(200,218,10,m)}`;
+  }else if(t==='wood'){
+    g=`<path d="M244 232C280 236 312 226 336 204C332 232 310 256 270 260L240 256Z" fill="${P.c}"/>${leaf(300,236,70,'#4fae46')}${leaf(320,222,75,'#8bd46e')}
+${leaf(138,196,-70,'#4fae46')}${leaf(150,174,-45,'#8bd46e')}${leaf(172,162,-20,'#4fae46')}${leaf(228,162,20,'#4fae46')}${leaf(250,174,45,'#8bd46e')}${leaf(262,196,70,'#4fae46')}
+<ellipse cx="146" cy="250" rx="18" ry="10" fill="${P.d}"/><ellipse cx="254" cy="250" rx="18" ry="10" fill="${P.d}"/>
+${body(200,220,74,42)}<ellipse cx="200" cy="240" rx="46" ry="20" fill="${P.belly}"/><path d="M168 236h64M174 248h52" stroke="${P.line}" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="176" cy="258" rx="18" ry="9" fill="${P.d}"/><ellipse cx="224" cy="258" rx="18" ry="9" fill="${P.d}"/><path d="M164 266l3-7 3 7zM174 267l3-7 3 7zM226 267l3-7 3 7zM236 266l3-7 3 7z" fill="#fff"/>
+<circle cx="178" cy="150" r="16" fill="${P.c}"/><circle cx="222" cy="150" r="16" fill="${P.c}"/>
+<ellipse cx="200" cy="182" rx="54" ry="28" fill="${P.c}"/><ellipse cx="200" cy="190" rx="40" ry="16" fill="${P.belly}" opacity=".5"/>
+<ellipse cx="192" cy="176" rx="3" ry="2" fill="${P.brow}"/><ellipse cx="208" cy="176" rx="3" ry="2" fill="${P.brow}"/>
+${eyes([178,222],150,7,m)}`+(m==='sad'?mouth(200,192,8,m):`<path d="M162 188Q200 ${m==='happy'?212:204} 238 188" fill="${m==='happy'?'#8a2a1a':'none'}" stroke="#8a2a1a" stroke-width="3" stroke-linecap="round"/><path d="M172 191l4 7 4-6zM190 194l4 7 4-7zM206 194l4 7 4-7zM222 191l4 7 4-6z" fill="#fff"/>`);
+  }else if(t==='elec'){
+    const wing=`<path d="M160 182L106 150L120 170L100 174L120 188L102 198L128 202L116 216L158 216Z" fill="${P.d}"/>`;
+    g=wing+mirror(wing)+`<path d="M222 238L264 262L252 244L278 250L250 226Z" fill="${P.d}"/>
+<path d="M184 248v14M216 248v14M176 264h16M208 264h16" stroke="#ff9a2a" stroke-width="5" stroke-linecap="round"/>
+${body(200,204,58,54)}<ellipse cx="200" cy="222" rx="36" ry="32" fill="${P.belly}"/>
+<path d="M196 152L184 112L200 126L198 94L216 130L206 126L210 152Z" fill="#fff36b" stroke="${P.d}" stroke-width="2" stroke-linejoin="round"/>
+<path d="M118 132l8-14-2 10 8-2-10 16 2-8z" fill="#fff36b"/><path d="M290 140l8-14-2 10 8-2-10 16 2-8z" fill="#fff36b"/>
+${brow(176)}${eyes([180,220],190,7,m)}<path d="M188 206L212 206L200 ${m==='happy'?226:220}Z" fill="#ff9a2a"/>${m==='happy'?'<path d="M192 210h16" stroke="#8a2a1a" stroke-width="3" stroke-linecap="round"/>':''}`;
+  }else{
+    const legs=`<path d="M152 200L122 188L114 200M150 222L118 228L112 242M158 242L134 256L134 266" fill="none" stroke="${P.d}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+    g=legs+mirror(legs)+`<ellipse cx="200" cy="214" rx="64" ry="50" fill="${P.c}"/><path d="M200 172V262" stroke="${P.d}" stroke-width="4"/>
+<ellipse cx="174" cy="196" rx="14" ry="22" fill="#fff" opacity=".35" transform="rotate(20 174 196)"/>
+<circle cx="160" cy="230" r="4" fill="${P.d}"/><circle cx="176" cy="248" r="4" fill="${P.d}"/><circle cx="240" cy="230" r="4" fill="${P.d}"/><circle cx="224" cy="248" r="4" fill="${P.d}"/>
+<path d="M192 146C184 114 194 92 218 82C210 100 210 120 212 146Z" fill="${P.d}"/><path d="M210 92l14-8-6 14z" fill="${P.d}"/><path d="M200 110C200 100 204 94 210 90" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round" fill="none"/>
+<ellipse cx="200" cy="164" rx="42" ry="28" fill="${P.d}"/><circle cx="182" cy="160" r="11" fill="#fff"/><circle cx="218" cy="160" r="11" fill="#fff"/>
+${eyes([182,218],160,6,m)}${mouth(200,178,7,m)}`;
+  }
+  return`<g class="mon">${g}</g>`;
 }
 
 function renderChips(){
@@ -347,9 +435,10 @@ function renderChips(){
 function goalText(){
   const nx=FORMS.find(f=>f.min>S.lv);
   let x=need(S.lv)-S.xp;
-  if(!nx)return`つぎの レベルまで あと ${Math.ceil(x/XP)}もん`;
+  const egg=!grown()?'':(S.spc||0)>=SPN?'／たまごの もんだいが でるよ':`／たまごまで あと ${SPN-(S.spc||0)}もん`;
+  if(!nx)return`つぎの レベルまで あと ${Math.ceil(x/XP)}もん`+egg;
   for(let l=S.lv+1;l<nx.min;l++)x+=need(l);
-  return(form(S.lv).kind==='egg'?'うまれるまで':'しんかまで')+` あと ${Math.ceil(x/XP)}もん`;
+  return(form(S.lv).kind==='egg'?'うまれるまで':'しんかまで')+` あと ${Math.ceil(x/XP)}もん`+egg;
 }
 function renderMon(){
   const f=look();
@@ -472,6 +561,7 @@ function submit(){
     // もういちどで せいかいした もんだいは、まちがえた もんだいの きろくに のこす（つぎの ラウンドで また でる）
     if(idx>=0&&!second)m.splice(idx,1);
     S.total++;
+    if(grown())S.spc=(S.spc||0)+1;
     up=gain(XP);
     text=pick(['せいかい！','すごい！','やったね！','ばっちり！'])+(up?' レベルアップ！':` けいけんち +${XP}`);
     mood='happy';
@@ -505,21 +595,21 @@ function spSubmit(){
   const sp=SP,ok=Number(input)===answer(sp.q);
   $('qcard').className='qcard '+(ok?'ok':'ng');
   if(ok){
-    const own=new Set([S.type,...S.stock.map(o=>o.type)]);
-    const keys=Object.keys(TYPES),fresh2=keys.filter(k=>!own.has(k));
-    const egg={lv:1,xp:0,type:pick(fresh2.length?fresh2:keys),egg:false};
-    S.egg=true;S.stock.push(egg);save();
+    // たまごは タイプなし。Lv.10で 5タイプから えらぶ
+    const egg={lv:1,xp:0,type:null,egg:false};
+    S.spc=0;S.stock.push(egg);save();
     $('msg').textContent='せいかい！ たまごを もらったよ！';mood='happy';renderMon();jump();
     setTimeout(()=>{
       SP=null;
-      const T=TYPES[egg.type],pic=`<svg viewBox="110 90 220 185" aria-hidden="true">${mon('egg','normal',1,egg.type)}</svg>`;
-      modal(pic,`${T.tag}の たまごを もらった！`,'いま そだてる？ あとで うえの「なかま」から えらぶことも できるよ。',[
+      const pic=`<svg viewBox="110 90 220 185" aria-hidden="true">${mon('egg','normal',1,null)}</svg>`;
+      modal(pic,'ふしぎな たまごを もらった！','いま そだてる？ あとで うえの「なかま」から えらぶことも できるよ。',[
         {t:'そだてる',p:true,f:()=>{swapTo(S.stock.length-1);sp.then()}},
         {t:'あとで',f:sp.then}
       ]);
     },1200);
   }else{
-    $('msg').textContent=`おしい！ こたえは ${answer(sp.q)}。つぎの クリアで また ちょうせん できるよ`;mood='sad';renderMon();
+    S.spc=0;save();
+    $('msg').textContent=`おしい！ こたえは ${answer(sp.q)}。また ${SPN}もん せいかいすると ちょうせん できるよ`;mood='sad';renderMon();
     setTimeout(()=>{SP=null;sp.then()},2400);
   }
 }
@@ -533,7 +623,7 @@ function showStock(){
     h:`<svg viewBox="110 80 220 195" aria-hidden="true">${mon(f.kind,'normal',o.lv,o.type)}</svg>${f.name}<small>${i===0?'そだてちゅう':'Lv.'+o.lv}</small>`,
     a:`${f.name} Lv.${o.lv}`+(i===0?' そだてちゅう':''),c:i===0?'now':'',
     f:i===0?()=>{}:()=>swapTo(i-1)}};
-  const p=all.length>1?'そだてたい なかまを タップしてね。':'Lv.10に なって クリアすると、スペシャルもんだいで たまごが もらえるよ。';
+  const p=all.length>1?'そだてたい なかまを タップしてね。':`Lv.10いじょうで ${SPN}もん せいかいすると、スペシャルもんだいで たまごが もらえるよ。`;
   modal('',`なかま（${all.length}たい）`,p,[...all.map(card),{t:'とじる',p:true,f:()=>{}}],'pick');
 }
 function star(x,on){
@@ -541,8 +631,8 @@ function star(x,on){
 }
 function finish(){
   const c=R.res.filter(Boolean).length,pass=c>=PASS,n=R.stage;
-  if(pass&&canSp()){
-    modal('','スペシャルもんだい！','クリア おめでとう！ みっつの かずの たしざんに せいかいすると、あたらしい たまごが もらえるよ。',
+  if(canSp()){
+    modal('','スペシャルもんだい！',`${SPN}もん せいかい したよ！ みっつの かずの たしざんに せいかいすると、あたらしい たまごが もらえるよ。`,
       [{t:'ちょうせん する',p:true,f:()=>special(()=>showResult(c,pass,n))}]);
     return;
   }
@@ -578,14 +668,14 @@ function showEvo(e,then){
   const T=TYPES[S.type];
   const p=e.b.kind==='egg'
     ?(T?`たまごから ${T.tag}タイプの モンスターが でてきたよ。`:'たまごから モンスターが でてきたよ。Lv.10に なると すがたを えらべるよ。')
-    :`${e.b.name}が おおきく なったよ。`+(f.kind==='adult'&&!S.egg?'これからは クリアすると スペシャルもんだいに ちょうせん できるよ。':'');
+    :`${e.b.name}が おおきく なったよ。`+(f.kind==='adult'?`これからは ${SPN}もん せいかいする ごとに、たまごが もらえる スペシャルもんだいに ちょうせん できるよ。`:'');
   modal(pic,t,p,[{t:'やったね！',p:true,f:then}]);
 }
 function pickType(then){
-  const from=BABY.name;
-  modal('',`${from}が しんかするよ！`,'どの モンスターに する？',Object.keys(TYPES).map(k=>({
-    h:`<svg viewBox="110 80 220 195" aria-hidden="true">${mon('adult','happy',S.lv,k)}</svg>${TYPES[k].tag}`,
-    a:`${TYPES[k].tag}の ${TYPES[k].name}`,
+  const from=BABY.name,own=owned(),ks=Object.keys(TYPES),hid=ks.some(k=>!own.has(k));
+  modal('',`${from}が しんかするよ！`,'どの モンスターに する？'+(hid?'「???」は まだ みつけて いない モンスターだよ。':''),ks.map(k=>({
+    h:`<svg viewBox="110 80 220 195" aria-hidden="true">${own.has(k)?mon('adult','happy',ADULT.min,k):`<g class="sil">${mon('adult','normal',ADULT.min,k)}</g>`}</svg>${own.has(k)?TYPES[k].tag:'???'}`,
+    a:own.has(k)?`${TYPES[k].tag}の ${TYPES[k].name}`:'まだ みつけて いない モンスター',
     f:()=>{S.type=k;save();renderMon();showEvo({b:BABY,a:ADULT},then)}
   })),'pick');
 }
@@ -713,7 +803,7 @@ function dbgEvo(){const e=pendEvo;pendEvo=null;save();renderMon();if(e)showEvo(e
 function dbgLevel(){gain(need(S.lv)-S.xp);dbgEvo()}
 function dbgForm(){
   const nx=FORMS.find(f=>f.min>S.lv);
-  if(!nx){modal('','これいじょう しんか しません',`いまは Lv.${S.lv}。しんかは Lv.${ADULT.min}が さいご です。`,[{t:'とじる',p:true,f:()=>{}}]);return}
+  if(!nx){modal('','これいじょう しんか しません',`いまは Lv.${S.lv}。しんかは Lv.${LAST.min}が さいご です。`,[{t:'とじる',p:true,f:()=>{}}]);return}
   while(S.lv<nx.min)gain(need(S.lv)-S.xp);
   dbgEvo();
 }
@@ -737,11 +827,11 @@ function askEnd(){
 }
 function showDbg(){
   const f=look();
-  modal('','検証モード',`${f.name} Lv.${S.lv}／ステージ${R.stage}${R.step&&R.step<STEPS?` ステップ${R.step}`:''}／なかま ${S.stock.length+1}たい／たまご ${S.egg?'もらいずみ':'まだ'}`,[
+  modal('','検証モード',`${f.name} Lv.${S.lv}／ステージ${R.stage}${R.step&&R.step<STEPS?` ステップ${R.step}`:''}／なかま ${S.stock.length+1}たい／たまごの せいかい ${S.spc||0}/${SPN}もん`,[
     {t:'つぎの レベルまで すすめる',f:dbgLevel},
     {t:'つぎの しんかまで すすめる',f:dbgForm},
     {t:'この ラウンドを ぜんもん せいかいで クリア',f:dbgClear},
-    {t:'たまごを もう いちど もらえるように する',f:()=>{S.egg=false;save();showDbg()}},
+    {t:'つぎの ラウンドの おわりに たまごの もんだいを だす',f:()=>{S.spc=SPN;save();renderMon();showDbg()}},
     {t:'とじる',p:true,f:()=>{}},
     {t:'検証モードを おわる',f:askEnd}
   ]);
