@@ -52,7 +52,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .prob.sp{font-size:clamp(34px,9vw,56px)}
 .nak{border:0;background:var(--card);color:var(--ink);font-size:15px;font-weight:800;min-height:40px;padding:0 12px;border-radius:12px}
 h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px}
 .chip{flex:none;display:flex;align-items:center;gap:6px;border:3px solid transparent;background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);border-radius:999px;padding:6px 12px 6px 6px;font-size:15px;font-weight:800;min-height:44px}
 .chip b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--fire);color:#fff;font-size:14px}
 .chip.on{background:var(--card);border-color:var(--fire)}
@@ -190,7 +190,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.20で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）と ステージ5（九九）。7さい いじょうは どの ステージからでも はじめられます。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.20で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -209,7 +209,9 @@ const STAGES=[
     return Math.random()<.5?[big,'+',x]:[x,'+',big];
   }},
   {n:3,name:'ひく',full:'ひきざん',gen:t=>{const a=r(2,[5,7,9][t-1]);return[a,'-',r(1,a)]}},
-  {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:t=>{const u=r(0,[2,4,8][t-1]);return[10+u,'-',r(u+1,t===1?5:9)]}}
+  {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:t=>{const u=r(0,[2,4,8][t-1]);return[10+u,'-',r(u+1,t===1?5:9)]}},
+  // 九九: ステップ1は 2・5のだん、2は 2〜5のだん、3は 1〜9のだん。◯の ヒントは ださない（nohint）
+  {n:5,name:'くく',full:'九九（かけざん）',nohint:true,gen:t=>[pick(t===1?[2,5]:t===2?[2,3,4,5]:[1,2,3,4,5,6,7,8,9]),'x',r(1,9)]}
 ];
 const STEPS=3;
 const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'コモコ',kind:'small',tag:'むぞくせい',bg:'#9d88d8'},{min:8,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'},{min:20,kind:'adult2'}];
@@ -227,6 +229,8 @@ let SP=null,S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrima
 
 const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null,egg:false,stock:[],spc:0});
 const young=()=>S.age!=null&&S.age<=6;
+// ひらいて いる ステージか（7さい いじょうは さいしょから ぜんぶ ひらく）
+const opened=(n,o=S)=>n<=(Number(o.cleared)||0)+1||(o.age!=null&&o.age>=7);
 const stepOf=n=>(!young()||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
 const need=lv=>20+lv*5;
 const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
@@ -237,7 +241,7 @@ const look=(o=S)=>{
   return{kind:k,name:k==='egg'?P.tag+'の たまご':k==='small'?'ちび'+P.baby:k==='baby'?P.baby:k==='adult2'?P.name2:P.name,tag:P.tag,bg:P.bg};
 };
 const qkey=q=>q.join('');
-const answer=q=>{let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:v-q[i+1];return v};
+const answer=q=>{let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:q[i]==='x'?v*q[i+1]:v-q[i+1];return v};
 // いま そだてている 1たいは S.lv/xp/type/egg、ほかの なかまは S.stock に いれる
 const cur=()=>({lv:S.lv,xp:S.xp,type:S.type,egg:!!S.egg});
 const setCur=o=>{S.lv=o.lv;S.xp=o.xp;S.type=o.type;S.egg=!!o.egg};
@@ -254,7 +258,7 @@ function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&
 function loadRound(){
   try{
     const v=JSON.parse(localStorage.getItem(RKEY)||'null');
-    if(!v||v.done||v.stage!==S.stage||!STAGES[v.stage-1]||v.stage>S.cleared+1)return null;
+    if(!v||v.done||v.stage!==S.stage||!STAGES[v.stage-1]||!opened(v.stage))return null;
     if(!Array.isArray(v.qs)||v.qs.length!==PER||!v.qs.every(q=>Array.isArray(q)&&q.length>=3))return null;
     if(!Array.isArray(v.res)||v.res.length>PER)return null;
     v.i=Math.min(v.res.length,PER-1);
@@ -439,7 +443,7 @@ ${eyes([182,218],160,6,m)}${mouth(200,178,7,m)}`;
 
 function renderChips(){
   $('chips').innerHTML=STAGES.map(s=>{
-    const lock=s.n>S.cleared+1;
+    const lock=!opened(s.n);
     return`<button type="button" class="chip${s.n===R.stage?' on':''}${lock?' lock':''}" data-s="${s.n}"><b>${lock?LOCK:s.n}</b>${s.name}</button>`;
   }).join('');
 }
@@ -471,7 +475,7 @@ function renderDots(){
 function renderAns(){
   const a=$('ans');a.textContent=input||'?';a.classList.toggle('empty',!input);
 }
-const op=o=>o==='+'?'＋':'−';
+const op=o=>o==='+'?'＋':o==='x'?'×':'−';
 const curQ=()=>SP?SP.q:R.qs[R.i];
 function renderQ(){
   const q=curQ(),st=STAGES[R.stage-1];
@@ -504,7 +508,7 @@ function grp(n,c){
 function renderHint(){
   const h=$('hint'),q=curQ();
   // もういちど ちょうせん する ときは、ヒントが オフでも だす
-  if(!(S.hint||R.retry&&!SP)||!q){h.hidden=true;h.innerHTML='';return}
+  if(!(S.hint||R.retry&&!SP)||!q||!SP&&STAGES[R.stage-1].nohint){h.hidden=true;h.innerHTML='';return}
   let html=grp(q[0],'a');
   for(let i=1;i<q.length;i+=2)html+=`<span class="hop">${op(q[i])}</span>`+grp(q[i+1],i===1?'b':'c');
   h.innerHTML=html;
@@ -560,7 +564,7 @@ function submit(){
     R.retry=true;R.combo=0;
     if(idx<0){m.push(q);if(m.length>12)m.shift()}
     $('qcard').className='qcard ng';
-    $('msg').textContent='おしい！ ヒントを みて もういちど';
+    $('msg').textContent=STAGES[R.stage-1].nohint?'おしい！ もういちど':'おしい！ ヒントを みて もういちど';
     mood='sad';renderMon();save();
     setTimeout(()=>{input='';busy=false;mood='normal';$('qcard').className='qcard';renderMon();renderAns();renderHint()},1200);
     return;
@@ -667,7 +671,7 @@ function showResult(c,pass,n){
     const btns=n<STAGES.length
       ?[{t:`ステージ${n+1}へ すすむ`,p:true,f:()=>startRound(n+1)},{t:'もういちど',f:()=>startRound(n)}]
       :[{t:'もういちど あそぶ',p:true,f:()=>startRound(n)}];
-    modal(pic,`ステージ${n} クリア！`,n<STAGES.length?`${c}もん せいかい。ステージ${n+1}が ひらいたよ。`:`${c}もん せいかい。ここまでが 試作版。つぎは 九九の ステージを つくる よてい。`,btns);
+    modal(pic,`ステージ${n} クリア！`,n<STAGES.length?`${c}もん せいかい。ステージ${n+1}が ひらいたよ。`:`${c}もん せいかい。ここまでが 試作版。`,btns);
   }else{
     modal(pic,'あと すこし！',`${c}もん せいかい。8もん せいかいで クリアだよ。まちがえた もんだいは また でるよ。`,[{t:'もういちど',p:true,f:()=>startRound(n)}]);
   }
@@ -737,7 +741,7 @@ $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pr
 $('chips').addEventListener('click',e=>{
   const b=e.target.closest('.chip');if(!b||busy||SP)return;
   const n=Number(b.dataset.s);
-  if(n>S.cleared+1){$('msg').textContent='まえの ステージを クリアすると ひらくよ';return}
+  if(!opened(n)){$('msg').textContent='まえの ステージを クリアすると ひらくよ';return}
   if(n!==R.stage)startRound(n);
 });
 // パスワードは こどもが まちがって さわらない ためだけの もの（きろくが きえる そうさと 検証モードの まえに きく）
@@ -795,7 +799,7 @@ function parseCode(t){
     if(!s||typeof s.lv!=='number'||s.lv<1||typeof s.xp!=='number')return null;
     const v=Object.assign(fresh(),s);
     if(!Array.isArray(v.stock)||!v.miss||typeof v.miss!=='object')return null;
-    v.stage=Math.max(1,Math.min(Number(v.stage)||1,STAGES.length,(Number(v.cleared)||0)+1));
+    v.stage=Math.max(1,Math.min(Number(v.stage)||1,STAGES.length));if(!opened(v.stage,v))v.stage=Math.min(STAGES.length,(Number(v.cleared)||0)+1);
     return v;
   }catch(e){return null}
 }
