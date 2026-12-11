@@ -78,6 +78,17 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 @keyframes hop{0%,40%,80%,100%{transform:none}20%{transform:translateY(-16px)}60%{transform:translateY(-9px)}}
 @keyframes wig{0%,100%{transform:none}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
 @keyframes sq{0%,100%{transform:none}25%{transform:scale(1.18,.78)}55%{transform:scale(.9,1.14)}80%{transform:scale(1.04,.97)}}
+.t-turn .mon{transform-origin:50% 50%;animation:turn .7s ease-in-out}
+.t-step .mon{animation:step .7s ease-in-out}
+@keyframes turn{0%,100%{transform:none}25%{transform:scale(.08,1)}50%{transform:scale(-1,1)}75%{transform:scale(.08,1)}}
+@keyframes step{0%,100%{transform:none}20%{transform:translate(-12px,-8px) rotate(-6deg)}40%{transform:translate(-12px,0)}60%{transform:translate(12px,-8px) rotate(6deg)}80%{transform:translate(12px,0)}}
+#tfx .tf{opacity:0;transform-box:fill-box;transform-origin:center;animation:.75s ease-out both}
+.tf-fire{animation-name:tfFire!important}.tf-water{animation-name:tfWater!important}.tf-wood{animation-name:tfWood!important}.tf-elec{animation-name:tfElec!important}.tf-steel{animation-name:tfSteel!important}
+@keyframes tfFire{0%{opacity:0;transform:translateY(6px) scale(.4)}30%{opacity:1;transform:translateY(-6px) scale(1)}100%{opacity:0;transform:translateY(-34px) scale(.5)}}
+@keyframes tfWater{0%{opacity:0;transform:translate(0,4px) scale(.4)}30%{opacity:1;transform:translate(-3px,-8px) scale(1)}65%{transform:translate(3px,-20px) scale(1.05)}100%{opacity:0;transform:translate(-2px,-32px) scale(1.25)}}
+@keyframes tfWood{0%{opacity:0;transform:translate(0,-10px) rotate(0)}25%{opacity:1}100%{opacity:0;transform:translate(10px,26px) rotate(160deg)}}
+@keyframes tfElec{0%,100%{opacity:0;transform:scale(.6)}15%,45%{opacity:1;transform:scale(1.1)}30%{opacity:.15}60%{opacity:0}}
+@keyframes tfSteel{0%{opacity:0;transform:scale(.2) rotate(0)}40%{opacity:1;transform:scale(1.15) rotate(45deg)}100%{opacity:0;transform:scale(.5) rotate(90deg)}}
 #glow{opacity:0;transform-box:fill-box;transform-origin:center}
 .lvup #glow{animation:glow 1s ease-out}
 @keyframes glow{0%{opacity:.85;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}
@@ -92,7 +103,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .say[hidden]{display:none}
 .say.pop{animation:pop .25s ease-out}
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:none}}
-@media(prefers-reduced-motion:reduce){.joy .mon,.say.pop,.jump .mon,.t-hop .mon,.t-wig .mon,.t-sq .mon{animation:none}.xp i,.sw i,.sw i::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.joy .mon,.say.pop,.jump .mon,.t-hop .mon,.t-wig .mon,.t-sq .mon,.t-turn .mon,.t-step .mon{animation:none}#tfx{display:none}.xp i,.sw i,.sw i::after{transition:none}}
 .play{display:grid;gap:12px;align-content:start}
 .qcard{background:var(--card);border-radius:24px;padding:14px 16px;text-align:center;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.1)}
 .qcard.ok{border-color:var(--ok)}
@@ -158,6 +169,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <g style="fill:var(--grass2)"><use href="#tuft" x="40" y="262"/><use href="#tuft" x="95" y="272"/><use href="#tuft" x="300" y="266"/><use href="#tuft" x="352" y="258"/><use href="#tuft" x="140" y="252"/></g>
       <circle id="glow" cx="200" cy="205" r="95" fill="#fff"/>
       <g id="monG"></g>
+      <g id="tfx" aria-hidden="true"></g>
       <g id="fx" fill="#ffd23f" stroke="#e0a400" stroke-width="2" stroke-linejoin="round"><path d="M120 150l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><path d="M285 120l4 9 10 1-7 6 2 10-9-5-9 5 2-10-7-6 10-1z"/><path d="M300 215l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z"/><path d="M110 225l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z"/><path d="M200 95l4 9 10 1-7 6 2 10-9-5-9 5 2-10-7-6 10-1z"/></g>
     </svg>
     <div class="say" id="say" aria-live="polite" hidden></div><div class="hud"><span class="nm" id="nm"></span><span class="tag" id="tag"></span><span class="lv" id="lv"></span><span class="goal" id="goal"></span><div class="xp"><i id="xpb"></i></div></div>
@@ -696,14 +708,29 @@ function startRound(n){
   if(S.age!=null&&needPick())pickType(()=>{});
 }
 
-const TAPS=['t-hop','t-wig','t-sq'];let tapLast='',tapT=0;
+// タッチの うごき（5しゅ。おなじ うごきは 2かい つづかない）と、タイプごとの えんしゅつ（たまご・むぞくせいは なし）
+const TAPS=['t-hop','t-wig','t-sq','t-turn','t-step'];let tapLast='',tapT=0;
+const TFX={
+  fire:{c:'tf-fire',s:'<path d="M0-9C5-3 6 2 3 5A4 4 0 0 1-3 5C-6 2-5-3 0-9Z" fill="#ff7a1a" stroke="#d4561a" stroke-width="1.5"/><path d="M0-2C2 1 2 3 0 4-2 3-2 1 0-2Z" fill="#ffd23f"/>'},
+  water:{c:'tf-water',s:'<circle r="6" fill="#e2f3ff" fill-opacity=".5" stroke="#2f8be6" stroke-width="2"/><circle cx="-2" cy="-2" r="1.6" fill="#fff"/>'},
+  wood:{c:'tf-wood',s:'<path d="M-8 0C-4-7 4-7 8 0 4 7-4 7-8 0Z" fill="#72c45e" stroke="#3f8f3a" stroke-width="1.5"/><path d="M-6 0H6" stroke="#3f8f3a" stroke-width="1.3"/>'},
+  elec:{c:'tf-elec',s:'<path d="M2-12-6 1H0L-3 12 7-3H1Z" fill="#ffd84a" stroke="#c99400" stroke-width="1.5" stroke-linejoin="round"/>'},
+  steel:{c:'tf-steel',s:'<path d="M0-10 2-2 10 0 2 2 0 10-2 2-10 0-2-2Z" fill="#fff" stroke="#76849a" stroke-width="1.5" stroke-linejoin="round"/>'}
+};
+function tapFx(b){
+  const t=TFX[S.type],x=$('tfx');x.innerHTML='';
+  if(!t||look().kind==='egg'||!b.width)return;
+  // モンスターの まわりの 4かしょ（ひだり・みぎ・あたまの うえ）に だす
+  const P=[[.12,.35],[.88,.3],[.3,.05],[.72,.12]];
+  x.innerHTML=P.map(([px,py],i)=>`<g transform="translate(${(b.x+b.width*px).toFixed(1)} ${(b.y+b.height*py).toFixed(1)}) scale(1.4)"><g class="tf ${t.c}" style="animation-delay:${i*.07}s">${t.s}</g></g>`).join('');
+}
 function tapMon(){
   const g=$('monG');
   const c=pick(TAPS.filter(x=>x!==tapLast));tapLast=c;
   clearTimeout(tapT);g.classList.remove(...TAPS);
   if(!busy){mood='happy';renderMon()}
-  void g.getBBox();g.classList.add(c);
-  tapT=setTimeout(()=>{g.classList.remove(c);if(!busy&&mood==='happy'){mood='normal';renderMon()}},750);
+  const b=g.getBBox();g.classList.add(c);tapFx(b);
+  tapT=setTimeout(()=>{g.classList.remove(c);$('tfx').innerHTML='';if(!busy&&mood==='happy'){mood='normal';renderMon()}},750);
 }
 $('scene').addEventListener('click',tapMon);
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
