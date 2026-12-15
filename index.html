@@ -115,6 +115,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .rk tr.me td{background:color-mix(in srgb,var(--fire) 16%,transparent)}
 .rk .no{color:var(--muted);font-weight:800;padding:8px 0}
 .mbox svg.md{width:150px;height:62px}
+.mbox svg.m1{width:56px;height:68px}
 .mbtns.ta{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mbtns.ta button{font-size:16px;padding:4px 6px}
 .mbtns.ta button.pri,.mbtns.ta button.w{grid-column:1/-1}
@@ -744,6 +745,10 @@ function medalSvg(n,cls){
   return`<svg class="${cls||''}" viewBox="0 0 150 62" aria-hidden="true">${[1,2,3].map(k=>{const x=25+(k-1)*50,on=k<=n;
     return`<path d="M${x-9} 2L${x-3} 20H${x+3}L${x+9} 2Z" fill="${on?'#e2463f':'#e4e8f0'}"/><circle cx="${x}" cy="38" r="20" fill="${on?MCOL[k]:MCOL[0]}" stroke="${on?'rgba(0,0,0,.18)':'none'}" stroke-width="3"/>${on?`<path d="M${x} 27l3.5 7 7.5 1-5.5 5 1.5 7.5-7-4-7 4 1.5-7.5-5.5-5 7.5-1z" fill="#fff" opacity=".85"/>`:''}`}).join('')}</svg>`;
 }
+// けっかの メダル（こんかい とった ものを 1つだけ。k: 1=どう 2=ぎん 3=きん）
+function medal1(k){
+  return`<svg class="m1" viewBox="0 0 50 62" aria-hidden="true"><path d="M16 2L22 20H28L34 2Z" fill="#e2463f"/><circle cx="25" cy="38" r="20" fill="${MCOL[k]}" stroke="rgba(0,0,0,.18)" stroke-width="3"/><path d="M25 27l3.5 7 7.5 1-5.5 5 1.5 7.5-7-4-7 4 1.5-7.5-5.5-5 7.5-1z" fill="#fff" opacity=".85"/></svg>`;
+}
 function rankHtml(n,me){
   const L=taData().rank[n]||[];
   if(!L.length)return'<div class="rk no">まだ きろくが ないよ</div>';
@@ -820,7 +825,7 @@ function taFinish(ms){
   if(got<3)lines.push(`${MNAME[got+1]}メダルまで あと ${(s-m[got]).toFixed(1)}びょう`);
   if(got>before||pos===1&&L.length>1){fx('joy');say(lines[0])}
   setTimeout(()=>{
-    modal(medalSvg(D.medal[n]||0,'md')+rankHtml(n,rec.d),`${sec(ms)}びょう`,lines.join('　'),[
+    modal((got?medal1(got):'')+rankHtml(n,rec.d),`${sec(ms)}びょう`,lines.join('　'),[
       {t:'もういちど',p:true,f:()=>taStart(n)},
       {t:'ほかの ステージ',f:()=>{taEnd();showTaMenu()}},
       {t:'おわる',f:taEnd}
