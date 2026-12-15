@@ -105,6 +105,20 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.joy .mon,.say.pop,.jump .mon,.t-hop .mon,.t-wig .mon,.t-sq .mon,.t-turn .mon,.t-step .mon{animation:none}#tfx{display:none}.xp i,.sw i,.sw i::after{transition:none}}
 .play{display:grid;gap:12px;align-content:start}
+.qcard.wait .prob{visibility:hidden}
+.msg.big{font-size:40px;line-height:1.1;color:var(--fire)}
+.meta .tm{font-weight:800;font-size:22px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.rk{width:100%;border-collapse:collapse;font-size:15px;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.rk th{font-size:12px;color:var(--muted);font-weight:800;padding:2px 4px;white-space:nowrap}
+.rk td{padding:5px 4px;border-top:1px solid var(--soft);font-weight:800}
+.rk td:first-child{width:3.5em}
+.rk tr.me td{background:color-mix(in srgb,var(--fire) 16%,transparent)}
+.rk .no{color:var(--muted);font-weight:800;padding:8px 0}
+.mbox svg.md{width:150px;height:62px}
+.mbtns.ta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mbtns.ta button{font-size:16px;padding:4px 6px}
+.mbtns.ta button.pri,.mbtns.ta button.w{grid-column:1/-1}
+.mbtns.ta svg{width:66px;height:22px;display:block;margin:2px auto 0}
 .qcard{background:var(--card);border-radius:24px;padding:14px 16px;text-align:center;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.1)}
 .qcard.ok{border-color:var(--ok)}
 .qcard.ng{border-color:var(--ng)}
@@ -147,7 +161,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 <body>
 <div class="app">
   <header class="top">
-    <div class="bar"><h1>さんすうモンスター</h1><div class="tools"><button class="sw" id="hintsw" type="button" role="switch" aria-checked="false">ヒント<i></i></button><button class="nak" id="nak" type="button">なかま</button></div></div>
+    <div class="bar"><h1>さんすうモンスター</h1><div class="tools"><button class="sw" id="hintsw" type="button" role="switch" aria-checked="false">ヒント<i></i></button><button class="nak" id="ta" type="button">タイムアタック</button><button class="nak" id="nak" type="button">なかま</button></div></div>
     <nav class="chips" id="chips" aria-label="ステージ"></nav>
   </header>
 
@@ -190,7 +204,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）と ステージ5（九九）。7さい いじょうは どの ステージからでも はじめられます。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.20で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）と ステージ5（九九）。タイムアタックは 10もんを とく じかんを はかり、めやすの タイムを きると メダルが もらえます（けいけんちは はいりません）。7さい いじょうは どの ステージからでも はじめられます。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.20で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -225,9 +239,9 @@ const TYPES={
   steel:{tag:'はがね',name:'ハガドン',name2:'ハガネカブト',baby:'カチコ',bg:'#6f7f95',c:'#b4bfcc',d:'#76849a',belly:'#eef2f6',line:'#ccd5df',brow:'#2a3442'}
 };
 const LOCK='<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="6" width="10" height="7" rx="2" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-let SP=null,S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
+let TA=null,SP=null,S=null,R=null,input='',busy=false,mood='normal',pendEvo=null,onPrimary=null;
 
-const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null,egg:false,stock:[],spc:0});
+const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:false,step:{},type:null,egg:false,stock:[],spc:0,ta:{rank:{},medal:{}}});
 const young=()=>S.age!=null&&S.age<=6;
 // ひらいて いる ステージか（7さい いじょうは さいしょから ぜんぶ ひらく）
 const opened=(n,o=S)=>n<=(Number(o.cleared)||0)+1||(o.age!=null&&o.age>=7);
@@ -444,7 +458,7 @@ ${eyes([182,218],160,6,m)}${mouth(200,178,7,m)}`;
 function renderChips(){
   $('chips').innerHTML=STAGES.map(s=>{
     const lock=!opened(s.n);
-    return`<button type="button" class="chip${s.n===R.stage?' on':''}${lock?' lock':''}" data-s="${s.n}"><b>${lock?LOCK:s.n}</b>${s.name}</button>`;
+    return`<button type="button" class="chip${s.n===(TA?TA.stage:R.stage)?' on':''}${lock?' lock':''}" data-s="${s.n}"><b>${lock?LOCK:s.n}</b>${s.name}</button>`;
   }).join('');
 }
 // つぎの すがた（または つぎの レベル）まで あと なんもん せいかいすれば よいか
@@ -466,6 +480,7 @@ function renderMon(){
   $('xpb').style.width=Math.min(100,S.xp/need(S.lv)*100)+'%';
 }
 function renderDots(){
+  if(TA){$('dots').innerHTML=Array.from({length:PER},(_,i)=>`<i class="${i<TA.i?'o':i===TA.i?'now':''}"></i>`).join('');return}
   $('dots').innerHTML=Array.from({length:PER},(_,i)=>{
     // R.res: true=せいかい、2=もういちどで せいかい（むらさき）、false=まちがい
     const c=i<R.res.length?(R.res[i]===2?'r':R.res[i]?'o':'x'):(i===R.i?'now':'');
@@ -476,11 +491,12 @@ function renderAns(){
   const a=$('ans');a.textContent=input||'?';a.classList.toggle('empty',!input);
 }
 const op=o=>o==='+'?'＋':o==='x'?'×':'−';
-const curQ=()=>SP?SP.q:R.qs[R.i];
+const curQ=()=>SP?SP.q:TA?TA.qs[TA.i]:R.qs[R.i];
 function renderQ(){
   const q=curQ(),st=STAGES[R.stage-1];
   const t=R.step||STEPS;
   if(SP){$('stg').textContent='★ スペシャルもんだい ★';$('cnt').textContent=''}
+  else if(TA){$('stg').textContent=`タイムアタック　${STAGES[TA.stage-1].full}`;taTick()}
   else{
     $('stg').textContent=`ステージ${st.n}　${st.full}`+(t<STEPS||young()&&R.stage>S.cleared?`（ステップ${t}/${STEPS}）`:'');
     $('cnt').textContent=`${Math.min(R.i+1,PER)} / ${PER}もん`;
@@ -492,6 +508,7 @@ function renderQ(){
   $('qa').parentNode.classList.toggle('sp',three);
   $('qcard').className='qcard';
   if(SP)$('msg').textContent='せいかいすると たまごが もらえるよ！';
+  else if(TA)$('msg').textContent='';
   else if(!$('msg').dataset.keep)$('msg').textContent=R.i===0?'10もんちゅう 8もん せいかいで クリア！':'';
   delete $('msg').dataset.keep;
   renderAns();renderDots();renderHint();
@@ -508,7 +525,7 @@ function grp(n,c){
 function renderHint(){
   const h=$('hint'),q=curQ();
   // もういちど ちょうせん する ときは、ヒントが オフでも だす
-  if(!(S.hint||R.retry&&!SP)||!q||!SP&&STAGES[R.stage-1].nohint){h.hidden=true;h.innerHTML='';return}
+  if(TA||!(S.hint||R.retry&&!SP)||!q||!SP&&STAGES[R.stage-1].nohint){h.hidden=true;h.innerHTML='';return}
   let html=grp(q[0],'a');
   for(let i=1;i<q.length;i+=2)html+=`<span class="hop">${op(q[i])}</span>`+grp(q[i+1],i===1?'b':'c');
   h.innerHTML=html;
@@ -556,6 +573,7 @@ function submit(){
   busy=true;
   clearTimeout(sayT);$('say').hidden=true;
   if(SP){spSubmit();return}
+  if(TA){taSubmit();return}
   const q=R.qs[R.i],ok=Number(input)===answer(q),k=qkey(q);
   const m=S.miss[R.stage]||(S.miss[R.stage]=[]);
   const idx=m.findIndex(x=>qkey(x)===k);
@@ -712,6 +730,109 @@ function startRound(n){
   if(S.age!=null&&needPick())pickType(()=>{});
 }
 
+// タイムアタック：10もんを とく じかんを はかる。まちがえたら おなじ もんだいを もういちど（ヒントなし）。
+// けいけんち・たまごまでの かず・まちがえた もんだいの きろく・ステージの クリアには かぞえない
+// MEDAL は どう・ぎん・きんの めやす（びょう）。かりの あたいで、こどもの ようすを みて ちょうせい する
+const MEDAL={1:[60,40,25],2:[80,55,35],3:[60,40,25],4:[80,55,35],5:[70,45,30]};
+const MNAME=['','どう','ぎん','きん'],MCOL=['#d7dde8','#c98a4b','#b8c2cc','#ffc928'],RANKN=10;
+let taT=0;
+const sec=ms=>(Math.floor(ms/100)/10).toFixed(1);
+const taData=()=>S.ta&&typeof S.ta==='object'&&S.ta.rank&&S.ta.medal?S.ta:(S.ta={rank:{},medal:{}});
+const when=d=>{const t=new Date(d),z=n=>String(n).padStart(2,'0');return`${t.getMonth()+1}/${t.getDate()} ${z(t.getHours())}:${z(t.getMinutes())}`};
+function medalSvg(n,cls){
+  // n: とった メダルの かず（0〜3）。どう・ぎん・きんの じゅんに ならべ、まだの ものは うすい いろ
+  return`<svg class="${cls||''}" viewBox="0 0 150 62" aria-hidden="true">${[1,2,3].map(k=>{const x=25+(k-1)*50,on=k<=n;
+    return`<path d="M${x-9} 2L${x-3} 20H${x+3}L${x+9} 2Z" fill="${on?'#e2463f':'#e4e8f0'}"/><circle cx="${x}" cy="38" r="20" fill="${on?MCOL[k]:MCOL[0]}" stroke="${on?'rgba(0,0,0,.18)':'none'}" stroke-width="3"/>${on?`<path d="M${x} 27l3.5 7 7.5 1-5.5 5 1.5 7.5-7-4-7 4 1.5-7.5-5.5-5 7.5-1z" fill="#fff" opacity=".85"/>`:''}`}).join('')}</svg>`;
+}
+function rankHtml(n,me){
+  const L=taData().rank[n]||[];
+  if(!L.length)return'<div class="rk no">まだ きろくが ないよ</div>';
+  return`<table class="rk"><tr><th>じゅんい</th><th>タイム</th><th>ひにち</th></tr>${L.map((x,i)=>`<tr${x.d===me?' class="me"':''}><td>${i+1}</td><td>${sec(x.t)}びょう</td><td>${when(x.d)}</td></tr>`).join('')}</table>`;
+}
+function showTaMenu(){
+  const D=taData();
+  modal('','タイムアタック','10もんを どれだけ はやく とけるかな？ めやすの タイムを きると メダルが もらえるよ。',[
+    ...STAGES.filter(s=>opened(s.n)).map(s=>({h:`${s.n} ${s.name}${medalSvg(D.medal[s.n]||0)}`,a:`ステージ${s.n} ${s.name}、メダル ${D.medal[s.n]||0}こ`,f:()=>taReady(s.n)})),
+    {t:'ランキングを みる',c:'w',f:()=>showRank(S.stage)},
+    {t:'やめる',c:'w',f:()=>{}}
+  ],'ta');
+}
+function showRank(n){
+  const st=STAGES[n-1];
+  modal(rankHtml(n),`ランキング ${st.n} ${st.name}`,'',[
+    ...STAGES.filter(s=>opened(s.n)&&s.n!==n).map(s=>({t:`${s.n} ${s.name}`,f:()=>showRank(s.n)})),
+    {t:'もどる',c:'w',f:showTaMenu}
+  ],'ta');
+}
+function taReady(n){
+  const D=taData(),m=MEDAL[n],got=D.medal[n]||0,best=(D.rank[n]||[])[0];
+  const goal=got>=3?'きんメダル とったよ！ じこベストを めざそう':`${MNAME[got+1]}メダルは ${m[got]}びょう いない`;
+  modal(medalSvg(got,'md'),`${STAGES[n-1].full}`,`${goal}。`+(best?`いまの いちばんは ${sec(best.t)}びょう。`:'')+'まちがえたら おなじ もんだいを もういちど とくよ。',[
+    {t:'スタート',p:true,f:()=>taStart(n)},{t:'もどる',f:showTaMenu}
+  ]);
+}
+function taStart(n){
+  const seen=new Set(),qs=[];let g=0;
+  while(qs.length<PER&&g<500){g++;const q=STAGES[n-1].gen(STEPS);if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}}
+  while(qs.length<PER)qs.push(STAGES[n-1].gen(STEPS));
+  SP=null;TA={stage:n,qs,i:0,t0:0};input='';busy=true;mood='normal';
+  clearTimeout(sayT);$('say').hidden=true;
+  renderAll();$('qcard').className='qcard wait';$('cnt').textContent='';
+  const msg=$('msg');msg.classList.add('big');
+  let c=3;
+  const step=()=>{
+    if(!TA)return;
+    if(c>0){msg.textContent=c;c--;setTimeout(step,700);return}
+    msg.classList.remove('big');msg.textContent='';$('qcard').className='qcard';
+    TA.t0=performance.now();busy=false;
+    clearInterval(taT);taT=setInterval(taTick,100);taTick();
+  };
+  step();
+}
+function taTick(){if(TA)$('cnt').innerHTML=`<span class="tm">${TA.t0?sec(performance.now()-TA.t0):'0.0'}びょう</span>`}
+function taSubmit(){
+  const ok=Number(input)===answer(TA.qs[TA.i]);
+  $('qcard').className='qcard '+(ok?'ok':'ng');
+  if(!ok){
+    $('msg').textContent='ちがうよ もういちど';
+    setTimeout(()=>{if(!TA)return;input='';busy=false;$('qcard').className='qcard';renderAns()},400);
+    return;
+  }
+  TA.i++;
+  if(TA.i>=PER){taFinish(performance.now()-TA.t0);return}
+  $('msg').textContent='';
+  setTimeout(()=>{if(!TA)return;input='';busy=false;renderQ()},150);
+}
+function taFinish(ms){
+  clearInterval(taT);
+  const n=TA.stage,D=taData(),rec={t:Math.round(ms),d:Date.now()};
+  const L=(D.rank[n]||[]).concat(rec).sort((a,b)=>a.t-b.t||a.d-b.d).slice(0,RANKN);D.rank[n]=L;
+  const pos=L.indexOf(rec)+1,m=MEDAL[n],s=ms/1000;
+  const got=m.filter(x=>s<=x).length,before=D.medal[n]||0;
+  if(got>before)D.medal[n]=got;
+  save();
+  $('cnt').innerHTML=`<span class="tm">${sec(ms)}びょう</span>`;$('msg').textContent='ゴール！';
+  mood='happy';renderMon();jump();
+  const lines=[];
+  if(got>before)lines.push(`${MNAME[got]}メダル ゲット！`);
+  if(pos===1&&L.length>1)lines.push('じこベスト こうしん！');
+  else if(pos)lines.push(`${pos}い に はいったよ！`);
+  if(got<3)lines.push(`${MNAME[got+1]}メダルまで あと ${(s-m[got]).toFixed(1)}びょう`);
+  if(got>before||pos===1&&L.length>1){fx('joy');say(lines[0])}
+  setTimeout(()=>{
+    modal(medalSvg(D.medal[n]||0,'md')+rankHtml(n,rec.d),`${sec(ms)}びょう`,lines.join('　'),[
+      {t:'もういちど',p:true,f:()=>taStart(n)},
+      {t:'ほかの ステージ',f:()=>{taEnd();showTaMenu()}},
+      {t:'おわる',f:taEnd}
+    ]);
+  },900);
+}
+function taEnd(){
+  clearInterval(taT);TA=null;input='';busy=false;mood='normal';
+  $('msg').classList.remove('big');$('qcard').className='qcard';
+  renderAll();
+}
+
 // タッチの うごき（5しゅ。おなじ うごきは 2かい つづかない）と、タイプごとの えんしゅつ（たまご・むぞくせいは なし）
 const TAPS=['t-hop','t-wig','t-sq','t-turn','t-step'];let tapLast='',tapT=0;
 const TFX={
@@ -739,7 +860,7 @@ function tapMon(){
 $('scene').addEventListener('click',tapMon);
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
 $('chips').addEventListener('click',e=>{
-  const b=e.target.closest('.chip');if(!b||busy||SP)return;
+  const b=e.target.closest('.chip');if(!b||busy||SP||TA)return;
   const n=Number(b.dataset.s);
   if(!opened(n)){$('msg').textContent='まえの ステージを クリアすると ひらくよ';return}
   if(n!==R.stage)startRound(n);
@@ -867,9 +988,10 @@ function showDbg(){
     {t:'検証モードを おわる',f:askEnd}
   ]);
 }
-$('menu').addEventListener('click',()=>{if(busy||SP)return;showMenu()});
-$('dbg').addEventListener('click',()=>{if(busy||SP)return;if(dbgOn)showDbg();else askPw(startDbg)});
-$('nak').addEventListener('click',()=>{if(busy||SP)return;showStock()});
+$('menu').addEventListener('click',()=>{if(busy||SP||TA)return;showMenu()});
+$('dbg').addEventListener('click',()=>{if(busy||SP||TA)return;if(dbgOn)showDbg();else askPw(startDbg)});
+$('nak').addEventListener('click',()=>{if(busy||SP||TA)return;showStock()});
+$('ta').addEventListener('click',()=>{if(busy||SP||TA)return;showTaMenu()});
 $('hintsw').addEventListener('click',()=>{S.hint=!S.hint;save();renderSw();renderHint()});
 document.addEventListener('keydown',e=>{
   if(!$('modal').hidden){if(e.key==='Enter'&&onPrimary&&!['BUTTON','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();onPrimary()}return}
