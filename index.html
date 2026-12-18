@@ -134,6 +134,10 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
 .meta{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted);white-space:nowrap}
 .prob{font-size:clamp(44px,12vw,68px);font-weight:800;line-height:1.15;display:flex;justify-content:center;align-items:center;gap:.22em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ans{min-width:1.9em;padding:0 .18em;border-radius:16px;background:var(--soft);color:var(--fire)}
+.wq{font-size:20px;font-weight:800;line-height:1.7;text-align:left;margin:8px 2px 2px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+#stg{white-space:normal;text-align:left;word-break:keep-all}
+.prob.w{font-size:clamp(30px,8vw,40px)}
+#ql,#qu{font-size:.6em}#ql{color:var(--muted)}
 .ans.empty{color:color-mix(in srgb,var(--muted) 55%,transparent)}
 .msg{min-height:1.6em;font-weight:800;font-size:18px}
 .qcard.ok .msg{color:var(--ok)}
@@ -201,7 +205,8 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
   <section class="play">
     <div class="qcard" id="qcard" aria-live="polite">
       <div class="meta"><span id="stg"></span><span id="cnt"></span></div>
-      <div class="prob"><span id="qa"></span><span id="qo"></span><span id="qb"></span><span id="qo2" hidden></span><span id="qc" hidden></span><span>＝</span><span class="ans empty" id="ans">?</span></div>
+      <div class="wq" id="wq" hidden></div>
+      <div class="prob"><span id="ql" hidden>こたえ</span><span id="qa"></span><span id="qo"></span><span id="qb"></span><span id="qo2" hidden></span><span id="qc" hidden></span><span id="qe">＝</span><span class="ans empty" id="ans">?</span><span id="qu" hidden></span></div>
       <div class="hint" id="hint" hidden aria-label="かずの ヒント"></div>
       <div class="msg" id="msg"></div>
       <div class="dots" id="dots"></div>
@@ -213,7 +218,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）と ステージ5（九九）。タイムアタックは 10もんを とく じかんを はかり、めやすの タイムを きると メダルが もらえます（けいけんちは はいりません）。7さい いじょうは どの ステージからでも はじめられます。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.15で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。タイムアタックの メダルは「きせかえ」で アイテムと こうかん できます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）と ステージ5（九九）、ステージ6（ぶんしょうもんだい）。タイムアタックは 10もんを とく じかんを はかり、めやすの タイムを きると メダルが もらえます（けいけんちは はいりません）。7さい いじょうは どの ステージからでも はじめられます。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.15で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。タイムアタックの メダルは「きせかえ」で アイテムと こうかん できます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -234,9 +239,68 @@ const STAGES=[
   {n:3,name:'ひく',full:'ひきざん',gen:t=>{const a=r(2,[5,7,9][t-1]);return[a,'-',r(1,a)]}},
   {n:4,name:'くりさがり',full:'くりさがりの ひきざん',gen:t=>{const u=r(0,[2,4,8][t-1]);return[10+u,'-',r(u+1,t===1?5:9)]}},
   // 九九: ステップ1は 2・5のだん、2は 2〜5のだん、3は 1〜9のだん。◯の ヒントは ださない（nohint）
-  {n:5,name:'くく',full:'九九（かけざん）',nohint:true,gen:t=>[pick(t===1?[2,5]:t===2?[2,3,4,5]:[1,2,3,4,5,6,7,8,9]),'x',r(1,9)]}
+  {n:5,name:'くく',full:'九九（かけざん）',nohint:true,gen:t=>[pick(t===1?[2,5]:t===2?[2,3,4,5]:[1,2,3,4,5,6,7,8,9]),'x',r(1,9)]},
+  // ぶんしょうもんだい: ステップ1は たし・ひき、2は かけざんも、3は ぜんぶと よみとりが すこし むずかしい もの。
+  // 7さい いじょうでも ステップを ふむ（allstep）。とき方の ヒントは ださない。タイムアタックには いれない（word）
+  {n:6,name:'ぶんしょう',full:'ぶんしょうもんだい',nohint:true,allstep:true,word:true,gen:t=>wordQ(t)}
 ];
 const STEPS=3;
+// ぶんしょうもんだいの かた。もんだいは ['w', かたの ID, かず…] で もつ（ほぞんする ので ID は かえない）
+// c: 1=たし・ひき 2=かけざん 3=よみとりが すこし むずかしい もの。こたえは 99まで、かんじは 小2までに ならう もの
+const NM=['ゆうと','はると','そうた','りく','あおい','みお','さくら','ひなた'];
+const add2=()=>{const a=r(12,75);let b;do b=r(5,Math.min(24,99-a));while(b===a);return[a,b]};
+const sub2=()=>{const a=r(25,98);return[a,r(6,a-8)]};
+const mul2=()=>[r(2,9),r(2,9)];
+const nm=()=>r(0,NM.length-1);
+const differ=(g,ok)=>{let v;do v=g();while(!ok(v));return v};
+const sum=([a,b])=>a+b,dif=([a,b])=>a-b,prd=([a,b])=>a*b;
+const W={
+  a1:{c:1,u:'本',g:add2,a:sum,t:([a,b])=>`赤い 花が ${a}本、白い 花が ${b}本 さいて います。花は ぜんぶで 何本 さいて いますか。`},
+  a2:{c:1,u:'人',g:add2,a:sum,t:([a,b])=>`公園で 子どもが ${a}人 あそんで います。あとから ${b}人 来ました。子どもは みんなで 何人に なりましたか。`},
+  a3:{c:1,u:'まい',g:()=>[nm(),...add2()],a:([,a,b])=>a+b,t:([n,a,b])=>`${NM[n]}さんは シールを ${a}まい もって います。お店で ${b}まい 買いました。シールは 何まいに なりましたか。`},
+  a4:{c:1,u:'人',g:add2,a:sum,t:([a,b])=>`電車に ${a}人 のって います。つぎの えきで ${b}人 のって きました。電車に のって いる 人は 何人に なりましたか。`},
+  a5:{c:1,u:'ひき',g:add2,a:sum,t:([a,b])=>`白い 金魚が ${a}ひき います。赤い 金魚は 白い 金魚より ${b}ひき 多いです。赤い 金魚は 何ひきですか。`},
+  a6:{c:1,u:'ページ',g:add2,a:sum,t:([a,b])=>`きのう 本を ${a}ページ 読みました。きょうは ${b}ページ 読みました。あわせて 何ページ 読みましたか。`},
+  s1:{c:1,u:'円',g:sub2,a:dif,t:([a,b])=>`${a}円 もって います。${b}円の ガムを 買いました。のこりは 何円ですか。`},
+  s2:{c:1,u:'本',g:()=>sub2().reverse(),a:([a,b])=>b-a,t:([a,b])=>`赤い 花が ${a}本、白い 花が ${b}本 さいて います。白い 花は 赤い 花より 何本 多いですか。`},
+  s3:{c:1,u:'まい',g:sub2,a:dif,t:([a,b])=>`色紙が ${a}まい あります。絵を かくのに ${b}まい つかいました。のこりは 何まいですか。`},
+  s4:{c:1,u:'人',g:sub2,a:dif,t:([a,b])=>`バスに ${a}人 のって います。バスていで ${b}人 おりました。いま バスに のって いる 人は 何人ですか。`},
+  s5:{c:1,u:'さつ',g:()=>[nm(),...sub2().reverse()],a:([,a,b])=>b-a,t:([n,a,b])=>`${NM[n]}さんは 本を ${a}さつ、お兄さんは ${b}さつ もって います。お兄さんは ${NM[n]}さんより 何さつ 多く もって いますか。`},
+  s6:{c:1,u:'こ',g:sub2,a:dif,t:([a,b])=>`どんぐりを ${a}こ ひろいました。そのうち ${b}こを 友だちに あげました。のこりは 何こですか。`},
+  s7:{c:1,u:'回',g:()=>sub2().reverse(),a:([a,b])=>b-a,t:([a,b])=>`なわとびを ${a}回 とびました。目ひょうは ${b}回です。あと 何回 とぶと 目ひょうに とどきますか。`},
+  m1:{c:2,u:'こ',g:mul2,a:prd,t:([a,b])=>`1はこに ケーキが ${a}こ 入って います。${b}はこでは、ケーキは 何こですか。`},
+  m2:{c:2,u:'本',g:mul2,a:prd,t:([a,b])=>`1人に えんぴつを ${a}本ずつ くばります。${b}人に くばるには、えんぴつは 何本 いりますか。`},
+  m3:{c:2,u:'人',g:mul2,a:prd,t:([a,b])=>`1れつに ${a}人ずつ ならんだら、${b}れつ できました。子どもは ぜんぶで 何人ですか。`},
+  m4:{c:2,u:'こ',g:mul2,a:prd,t:([a,b])=>`1ふくろに あめが ${a}こ 入って います。${b}ふくろ 買うと、あめは 何こですか。`},
+  m5:{c:2,u:'こ',g:mul2,a:prd,t:([a,b])=>`1まいの おさらに いちごを ${a}こずつ のせます。おさらは ${b}まい あります。いちごは 何こ いりますか。`},
+  m6:{c:2,u:'ページ',g:()=>[nm(),...mul2()],a:([,a,b])=>a*b,t:([n,a,b])=>`${NM[n]}さんは 毎日 本を ${a}ページずつ 読みます。${b}日間 読むと、ぜんぶで 何ページ 読みますか。`},
+  m7:{c:2,u:'人',g:mul2,a:prd,t:([a,b])=>`長いすが ${b}こ あります。1つの 長いすに ${a}人ずつ すわります。みんなで 何人 すわれますか。`},
+  m8:{c:2,u:'円',g:mul2,a:prd,t:([a,b])=>`1こ ${a}円の あめを ${b}こ 買います。ぜんぶで 何円ですか。`},
+  m9:{c:2,u:'本',g:()=>[r(2,9)],a:([b])=>4*b,t:([b])=>`犬が ${b}ひき います。犬の 足は 1ぴきに 4本です。足は ぜんぶで 何本ですか。`},
+  m10:{c:2,u:'日',g:()=>[r(2,9)],a:([b])=>7*b,t:([b])=>`1週間は 7日です。${b}週間は 何日ですか。`},
+  t1:{c:3,u:'こ',g:add2,a:sum,t:([a,b])=>`あめを 何こか もって いました。友だちに ${b}こ あげたら、のこりが ${a}こに なりました。はじめに 何こ もって いましたか。`},
+  t2:{c:3,u:'ひき',g:sub2,a:dif,t:([a,b])=>`金魚が ${a}ひき います。メダカは 金魚より ${b}ひき 少ないです。メダカは 何ひきですか。`},
+  t3:{c:3,u:'ひき',g:add2,a:sum,t:([a,b])=>`メダカが ${a}ひき います。メダカは 金魚より ${b}ひき 少ないです。金魚は 何ひきですか。`},
+  t4:{c:3,u:'まい',g:()=>differ(()=>[nm(),r(7,9),...add2()],v=>v[1]!==v[3]),a:([,,a,b])=>a+b,t:([n,x,a,b])=>`${NM[n]}さんは ${x}さいです。カードを ${a}まい もって いて、お兄さんから ${b}まい もらいました。カードは 何まいに なりましたか。`},
+  t5:{c:3,u:'まい',g:()=>differ(()=>[nm(),r(2,9),...sub2()],v=>v[1]!==v[3]),a:([,,a,b])=>a-b,t:([n,x,a,b])=>`おり紙が ${a}まい あります。${NM[n]}さんは そのうち ${b}まい つかって、つるを ${x}こ おりました。おり紙は 何まい のこって いますか。`},
+  t6:{c:3,u:'こ',g:()=>differ(()=>[nm(),r(1,6),...mul2()],v=>v[1]!==v[2]&&v[1]!==v[3]),a:([,,a,b])=>a*b,t:([n,x,a,b])=>`${NM[n]}さんは ${x}年生です。1ふくろ ${a}こ入りの クッキーを ${b}ふくろ 買いました。クッキーは ぜんぶで 何こですか。`},
+  t7:{c:3,u:'人',g:()=>{const[a,b]=add2();return[a+b,b]},a:dif,t:([s,b])=>`バスに 何人か のって いました。バスていで ${b}人 のって きたので、${s}人に なりました。はじめに 何人 のって いましたか。`},
+  t8:{c:3,u:'まい',g:()=>{const[a,b]=sub2();return[a,a-b]},a:dif,t:([a,c])=>`シールを ${a}まい もって いました。妹に 何まいか あげたので、のこりが ${c}まいに なりました。妹に 何まい あげましたか。`},
+  t9:{c:3,u:'こ',g:mul2,a:prd,t:([a,b])=>`${b}人に ${a}こずつ みかんを くばると、ちょうど なくなりました。みかんは はじめに 何こ ありましたか。`},
+  t10:{c:3,u:'こ',g:sub2,a:dif,t:([a,b])=>`赤い 玉が ${a}こ あります。赤い 玉は 白い 玉より ${b}こ 多いです。白い 玉は 何こですか。`}
+};
+// ステップごとの まぜかた（c の わりあい）。おなじ かたが つづかないよう、さいきん だした かたは さける
+const WMIX={1:[1],2:[1,1,1,2,2],3:[1,1,1,2,2,2,3,3,3,3]};
+let wRecent=[];
+function wordQ(t){
+  const c=pick(WMIX[t]||WMIX[3]),ids=Object.keys(W).filter(k=>W[k].c===c),fr=ids.filter(k=>!wRecent.includes(k));
+  const id=pick(fr.length?fr:ids);
+  wRecent=[id,...wRecent].slice(0,8);
+  return['w',id,...W[id].g()];
+}
+const isW=q=>q[0]==='w';
+const okQ=q=>Array.isArray(q)&&q.length>=3&&(!isW(q)||!!W[q[1]]);
+const unitOf=q=>isW(q)&&W[q[1]]?W[q[1]].u:'';
 const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'コモコ',kind:'small',tag:'むぞくせい',bg:'#9d88d8'},{min:8,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'},{min:15,kind:'adult2'}];
 const SMALL=FORMS[1],BABY=FORMS[2],ADULT=FORMS[3],LAST=FORMS[FORMS.length-1];
 // Lv.10で えらぶ 5タイプ（たまご→むぞくせい→えらんだ タイプ。Lv.15で name2 に しんか）。baby は むかしの タイプつき たまご よう
@@ -254,7 +318,7 @@ const fresh=()=>({lv:1,xp:0,stage:1,cleared:0,miss:{},total:0,age:null,hint:fals
 const young=()=>S.age!=null&&S.age<=6;
 // ひらいて いる ステージか（7さい いじょうは さいしょから ぜんぶ ひらく）
 const opened=(n,o=S)=>n<=(Number(o.cleared)||0)+1||(o.age!=null&&o.age>=7);
-const stepOf=n=>(!young()||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
+const stepOf=n=>(!young()&&!STAGES[n-1].allstep||n<=S.cleared)?STEPS:Math.min(STEPS,S.step[n]||1);
 const need=lv=>20+lv*5;
 const form=lv=>FORMS.filter(f=>lv>=f.min).pop();
 const needPick=()=>S.lv>=ADULT.min&&!TYPES[S.type];
@@ -263,8 +327,8 @@ const look=(o=S)=>{
   if(!P)return k==='adult'?BABY:form(o.lv);
   return{kind:k,name:k==='egg'?P.tag+'の たまご':k==='small'?'ちび'+P.baby:k==='baby'?P.baby:k==='adult2'?P.name2:P.name,tag:P.tag,bg:P.bg};
 };
-const qkey=q=>q.join('');
-const answer=q=>{let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:q[i]==='x'?v*q[i+1]:v-q[i+1];return v};
+const qkey=q=>q.join(',');
+const answer=q=>{if(isW(q))return W[q[1]]?W[q[1]].a(q.slice(2)):NaN;let v=q[0];for(let i=1;i<q.length;i+=2)v=q[i]==='+'?v+q[i+1]:q[i]==='x'?v*q[i+1]:v-q[i+1];return v};
 // いま そだてている 1たいは S.lv/xp/type/egg、ほかの なかまは S.stock に いれる
 const cur=()=>({lv:S.lv,xp:S.xp,type:S.type,egg:!!S.egg,wear:{...wearOf(S)}});
 const setCur=o=>{S.lv=o.lv;S.xp=o.xp;S.type=o.type;S.egg=!!o.egg;S.wear={...wearOf(o)}};
@@ -284,7 +348,7 @@ function loadRound(){
   try{
     const v=JSON.parse(localStorage.getItem(RKEY)||'null');
     if(!v||v.done||v.stage!==S.stage||!STAGES[v.stage-1]||!opened(v.stage))return null;
-    if(!Array.isArray(v.qs)||v.qs.length!==PER||!v.qs.every(q=>Array.isArray(q)&&q.length>=3))return null;
+    if(!Array.isArray(v.qs)||v.qs.length!==PER||!v.qs.every(okQ))return null;
     if(!Array.isArray(v.res)||v.res.length>PER)return null;
     v.i=Math.min(v.res.length,PER-1);
     return v;
@@ -294,7 +358,7 @@ function loadRound(){
 
 function makeRound(n){
   const st=STAGES[n-1],seen=new Set(),qs=[];
-  (S.miss[n]||[]).slice(-3).forEach(q=>{if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}});
+  (S.miss[n]||[]).filter(okQ).slice(-3).forEach(q=>{if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}});
   let g=0;
   const t=stepOf(n);
   while(qs.length<PER&&g<500){g++;const q=st.gen(t);if(!seen.has(qkey(q))){seen.add(qkey(q));qs.push(q)}}
@@ -563,11 +627,16 @@ function renderQ(){
   if(SP){$('stg').textContent='★ スペシャルもんだい ★';$('cnt').textContent=''}
   else if(TA){$('stg').textContent=`タイムアタック　${STAGES[TA.stage-1].full}`;taTick()}
   else{
-    $('stg').textContent=`ステージ${st.n}　${st.full}`+(t<STEPS||young()&&R.stage>S.cleared?`（ステップ${t}/${STEPS}）`:'');
+    $('stg').textContent=`ステージ${st.n}　${st.full}`+(t<STEPS||(young()||st.allstep)&&R.stage>S.cleared?`（ステップ${t}/${STEPS}）`:'');
     $('cnt').textContent=`${Math.min(R.i+1,PER)} / ${PER}もん`;
   }
-  $('qa').textContent=q[0];$('qo').textContent=op(q[1]);$('qb').textContent=q[2];
-  const three=q.length>3;
+  const w=isW(q);
+  $('wq').hidden=!w;$('wq').textContent=w?W[q[1]].t(q.slice(2)):'';
+  for(const id of['qa','qo','qb','qe'])$(id).hidden=w;
+  $('ql').hidden=$('qu').hidden=!w;$('qu').textContent=unitOf(q);
+  $('qa').parentNode.classList.toggle('w',w);
+  if(!w){$('qa').textContent=q[0];$('qo').textContent=op(q[1]);$('qb').textContent=q[2]}
+  const three=!w&&q.length>3;
   $('qo2').hidden=$('qc').hidden=!three;
   $('qo2').textContent=three?op(q[3]):'';$('qc').textContent=three?q[4]:'';
   $('qa').parentNode.classList.toggle('sp',three);
@@ -666,7 +735,7 @@ function submit(){
     mood='happy';
   }else{
     if(idx<0){m.push(q);if(m.length>12)m.shift()}
-    text=`おしい！ こたえは ${answer(q)} だよ`;
+    text=`おしい！ こたえは ${answer(q)}${unitOf(q)} だよ`;
     mood='sad';
   }
   $('qcard').className='qcard '+(ok?'ok':'ng');
@@ -875,15 +944,15 @@ function rankHtml(n,me){
 function showTaMenu(){
   const D=taData();
   modal(medalCnt(allCnt(),'big'),'タイムアタック','10もんを どれだけ はやく とけるかな？ めやすの タイムを きると メダルが もらえるよ。なんども もらえるよ。',[
-    ...STAGES.filter(s=>opened(s.n)).map(s=>({h:`${s.n} ${s.name}${medalCnt(cntOf(s.n))}`,a:`ステージ${s.n} ${s.name}、${cntText(cntOf(s.n))}`,f:()=>taReady(s.n)})),
-    {t:'ランキングを みる',c:'w',f:()=>showRank(S.stage)},
+    ...STAGES.filter(s=>opened(s.n)&&!s.word).map(s=>({h:`${s.n} ${s.name}${medalCnt(cntOf(s.n))}`,a:`ステージ${s.n} ${s.name}、${cntText(cntOf(s.n))}`,f:()=>taReady(s.n)})),
+    {t:'ランキングを みる',c:'w',f:()=>showRank(STAGES[S.stage-1].word?1:S.stage)},
     {t:'やめる',c:'w',f:()=>{}}
   ],'ta');
 }
 function showRank(n){
   const st=STAGES[n-1];
   modal(rankHtml(n),`ランキング ${st.n} ${st.name}`,'',[
-    ...STAGES.filter(s=>opened(s.n)&&s.n!==n).map(s=>({t:`${s.n} ${s.name}`,f:()=>showRank(s.n)})),
+    ...STAGES.filter(s=>opened(s.n)&&!s.word&&s.n!==n).map(s=>({t:`${s.n} ${s.name}`,f:()=>showRank(s.n)})),
     {t:'もどる',c:'w',f:showTaMenu}
   ],'ta');
 }
