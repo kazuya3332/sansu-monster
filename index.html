@@ -209,7 +209,7 @@ h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;lett
       <button type="button" class="sub" data-k="del">けす</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">こたえる</button>
     </div>
   </section>
-  <p class="note">試作版：ステージ1〜4（たし算・ひき算）と ステージ5（九九）。タイムアタックは 10もんを とく じかんを はかり、めやすの タイムを きると メダルが もらえます（けいけんちは はいりません）。7さい いじょうは どの ステージからでも はじめられます。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.20で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
+  <p class="note">試作版：ステージ1〜4（たし算・ひき算）と ステージ5（九九）。タイムアタックは 10もんを とく じかんを はかり、めやすの タイムを きると メダルが もらえます（けいけんちは はいりません）。7さい いじょうは どの ステージからでも はじめられます。モンスターは Lv.10で 5しゅるいから えらんで しんかし、Lv.15で もう いちど しんかします。Lv.10からは 30もん せいかいする ごとに スペシャルもんだいで たまごが もらえます。きろくは この端末の ブラウザに のこります。<button class="dbg" id="menu" type="button">おうちの方へ</button><button class="dbg" id="dbg" type="button">検証モード</button></p>
 </div>
 
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><div id="mpic"></div><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div></div>
@@ -233,9 +233,9 @@ const STAGES=[
   {n:5,name:'くく',full:'九九（かけざん）',nohint:true,gen:t=>[pick(t===1?[2,5]:t===2?[2,3,4,5]:[1,2,3,4,5,6,7,8,9]),'x',r(1,9)]}
 ];
 const STEPS=3;
-const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'コモコ',kind:'small',tag:'むぞくせい',bg:'#9d88d8'},{min:8,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'},{min:20,kind:'adult2'}];
+const FORMS=[{min:1,name:'ふしぎなたまご',kind:'egg',tag:'たまご',bg:'#c9a46a'},{min:5,name:'コモコ',kind:'small',tag:'むぞくせい',bg:'#9d88d8'},{min:8,name:'モコ',kind:'baby',tag:'むぞくせい',bg:'#9d88d8'},{min:10,kind:'adult'},{min:15,kind:'adult2'}];
 const SMALL=FORMS[1],BABY=FORMS[2],ADULT=FORMS[3],LAST=FORMS[FORMS.length-1];
-// Lv.10で えらぶ 5タイプ（たまご→むぞくせい→えらんだ タイプ。Lv.20で name2 に しんか）。baby は むかしの タイプつき たまご よう
+// Lv.10で えらぶ 5タイプ（たまご→むぞくせい→えらんだ タイプ。Lv.15で name2 に しんか）。baby は むかしの タイプつき たまご よう
 const TYPES={
   fire:{tag:'ほのお',name:'ホムラドン',name2:'エンリュウ',baby:'ヒノコ',bg:'#ff6a2a',c:'#ff8a2a',d:'#d4561a',belly:'#ffe6b8',line:'#f0c98a',brow:'#7a2a10'},
   water:{tag:'みず',name:'ナミドン',name2:'ウズヒレ',baby:'ポチャ',bg:'#2f8be6',c:'#5aaef2',d:'#2a74c4',belly:'#e2f3ff',line:'#a9d4f5',brow:'#123e6b'},
@@ -350,7 +350,7 @@ ${mouth(200,221,8,m)}</g>`;
   if(kind==='adult2')return sh(84)+adult2(t,m);
   return sh(74)+adult(t,m,lv);
 }
-// Lv.11〜19：すこしずつ おおきく なり、Lv.12 もよう → Lv.14・16 しんかけい2の まえぶれ（b=うしろ、f=まえ）→ Lv.18 つめ
+// Lv.11〜14：すこしずつ おおきく なり、Lv.11 もよう → Lv.12・13 しんかけい2の まえぶれ（b=うしろ、f=まえ）→ Lv.14 つめ
 const leaf=(x,y,r,c)=>`<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0C-9-10-8-24 0-32C8-24 9-10 0 0Z" fill="${c}"/>`;
 const mirror=g=>`<g transform="matrix(-1 0 0 1 400 0)">${g}</g>`;
 const GROW={
@@ -390,7 +390,7 @@ function adult(t,m,lv){
 <path d="M205 118C190 96 166 98 160 104C170 124 192 128 205 118Z" fill="#4fae46"/><path d="M207 116C216 92 240 88 248 92C242 114 222 122 207 116Z" fill="#8bd46e"/>
 <circle cx="150" cy="150" r="9" fill="#ff8fb1"/><circle cx="150" cy="150" r="4" fill="#ffe066"/>`;
   }
-  const k=Math.min((lv||ADULT.min)-ADULT.min,9),G=GROW[t],part=(i,w)=>k>=4+i*2&&G[i][w]||'';
+  const k=Math.min(((lv||ADULT.min)-ADULT.min)*2,9),G=GROW[t],part=(i,w)=>k>=4+i*2&&G[i][w]||'';
   const spots=k>=2?`<ellipse cx="158" cy="190" rx="7" ry="5" fill="${P.d}" opacity=".6"/><ellipse cx="244" cy="182" rx="6" ry="4" fill="${P.d}" opacity=".6"/><ellipse cx="252" cy="200" rx="5" ry="3.5" fill="${P.d}" opacity=".6"/>`:'';
   const claws=k>=8?`<path d="M158 262l3-7 3 7zM168 264l3-7 3 7zM226 264l3-7 3 7zM236 262l3-7 3 7z" fill="#fff"/>`:'';
   const sc=1+k*.012;
@@ -406,7 +406,7 @@ function adult(t,m,lv){
 <path d="M166 172l20 5M234 172l-20 5" stroke="${P.brow}" stroke-width="4" stroke-linecap="round"/>
 ${spots}${eyes([178,222],188,8,m)}${mouth(200,206,10,m)}<path d="M206 206l3 7 3-7z" fill="#fff"/>${part(0,'f')}${part(1,'f')}</g></g>`;
 }
-// しんかけい2（Lv.20）：ほのお=ドラゴン、みず=さかな、き=ワニ、でんき=とり、はがね=カブトムシ
+// しんかけい2（Lv.15）：ほのお=ドラゴン、みず=さかな、き=ワニ、でんき=とり、はがね=カブトムシ
 function adult2(t,m){
   const P=TYPES[t],id='cz'+t,body=(cx,cy,rx,ry)=>`<clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${P.c}"/><ellipse cx="${cx+rx*.45}" cy="${cy+ry*.2}" rx="${rx*.9}" ry="${ry}" fill="${P.d}" opacity=".35" clip-path="url(#${id})"/>`;
   const brow=(y)=>`<path d="M166 ${y}l20 5M234 ${y}l-20 5" stroke="${P.brow}" stroke-width="4" stroke-linecap="round"/>`;
